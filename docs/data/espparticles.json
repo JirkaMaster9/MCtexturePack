@@ -1,0 +1,1 @@
+{"@patch":[["shaders/core/particle.vsh","    texCoord0 = UV0;","    if (ProjMat[3][3] == 0.0) gl_Position.z = mix(-gl_Position.w, gl_Position.z, 0.02); // HvH: particles in front of everything\n    texCoord0 = UV0;"]]}

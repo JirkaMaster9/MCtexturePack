@@ -1,0 +1,1 @@
+{"@patch":[["shaders/core/rendertype_end_portal.fsh","    fragColor = apply_fog(vec4(color, 1.0)","    color = vec3(@COLOR@) * dot(color, vec3(0.5, 0.7, 0.6)) * 1.5 + vec3(0.6) * pow(max(color.g, color.b), 3.0);\n    fragColor = apply_fog(vec4(color, 1.0)"]]}

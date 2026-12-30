@@ -76,3 +76,15 @@ export const glass = (raw, style, hex) => {
   const to = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
   return pixels(raw, (r, g, b, a) => a > 250 ? undefined : style === 'clear' ? [r, g, b, a * .5] : style === 'smoke' ? [r * .6, g * .6, b * .6, Math.min(240, a * 1.45 + 20)] : style === 'color' ? [...[r, g, b].map((c, i) => c * .55 + 95 * to[i]), a] : undefined);
 };
+/** Puts a mark for the shaders in the first pixel. */
+export async function stamp(raw, px) { const im = await decode(raw); im.data.set(px); return encode(im); }
+/** Writes 1 to 9 in the corner of the nine slots of a hotbar of any size. */
+export async function numbers(raw) {
+  const im = await decode(raw), s = im.w / 182, N = ['010110010010111', '110001010100111', '110001010001110', '101101111001001', '111100110001110', '011100110101010', '111001010010010', '010101010101010', '010101011001110'];
+  const dot = (x, y, c) => { for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) im.data.set(c, ((y * s + j) * im.w + x * s + i) * 4); };
+  N.forEach((bits, n) => {
+    for (let y = -1; y < 6; y++) for (let x = -1; x < 4; x++) dot(3 + n * 20 + x, 3 + y, [0, 0, 0, 170]);
+    for (let i = 0; i < 15; i++) if (bits[i] === '1') dot(3 + n * 20 + i % 3, 3 + (i / 3 | 0), [255, 255, 255, 255]);
+  });
+  return encode(im);
+}

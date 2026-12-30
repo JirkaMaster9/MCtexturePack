@@ -1,6 +1,6 @@
 // Combines the chosen parts into one resource pack for Minecraft 1.21.11. No page code in here,
 // so tools/check.mjs can run the same code in Node.
-import { recolor as paint, tint, glass, TINTS } from './png.js';
+import { recolor as paint, tint, glass, stamp, numbers, TINTS } from './png.js';
 
 export const FORMAT = 75; // resource pack format of 1.21.11
 const SETUP = 'pvp-setup.json';
@@ -75,7 +75,7 @@ function itemFiles(on, opt, defs, count) {
   const lowdur = d => range('damage', [{ threshold: 1 - opt.lowdur.at / 100, model: tinted(d, opt.lowdur.color) }], d, { normalize: true });
 
   if (on.has('gapple')) items.enchanted_golden_apple = tinted(get('enchanted_golden_apple'), opt.gapple.color);
-  if (on.has('mace')) items.mace = defs['@mace'];
+  if (on.has('mace') && !on.has('maceskin')) items.mace = defs['@mace'];
   if (on.has('bow')) {
     const pull = structuredClone(defs.bow);
     pull.on_true.entries.unshift({ threshold: 0.15, model: pull.on_true.fallback });
@@ -130,6 +130,7 @@ function itemFiles(on, opt, defs, count) {
     items.bow = contexts(OTHER_HANDS, using(hot(get('bow')), get('bow')), get('bow'));
     items.crossbow = contexts(OTHER_HANDS, { type: 'minecraft:select', property: 'minecraft:charge_type', cases: [{ when: ['arrow', 'rocket'], model: hot(loaded) }], fallback: using(hot(loaded), d) }, d);
   }
+  if (on.has('foespear')) for (const k in defs) if (k.endsWith('_spear')) items[k] = contexts(OTHER_HANDS, using(tinted(get(k), opt.foespear.color), get(k)), get(k));
   if (on.has('totemhand')) items.totem_of_undying = contexts(OTHER_HANDS, model('minecraft:item/pvp_bright_totem_of_undying', [{ type: 'minecraft:constant', value: int(opt.totemhand.color) }]), get('totem_of_undying'));
   if (on.has('pearlthrow')) items.ender_pearl = contexts(['ground'], model('minecraft:item/pvp_bright_ender_pearl', [{ type: 'minecraft:constant', value: int(opt.pearlthrow.color) }]), get('ender_pearl'));
   if (on.has('loot')) for (const k of LOOT) {
@@ -137,7 +138,7 @@ function itemFiles(on, opt, defs, count) {
     items[k] = contexts(['ground'], model('minecraft:item/pvp_loot_' + k, tint || undefined), get(k));
   }
   if (SHIELD.some(x => on.has(x))) items.shield = shield(on, opt, out);
-  for (const [k, d] of Object.entries(items)) out[`items/${k}.json`] = { model: d };
+  for (const [k, d] of Object.entries(items)) out[`items/${k}.json`] = { ...defs['@more'][k], model: d };
   return out;
 }
 
@@ -157,12 +158,12 @@ export const CROSS = {
 };
 
 const SHIELD = ['shieldcd', 'shieldlow', 'blocking'];
-const ACCENT = ['hotbar', 'containers', 'widgets', 'title'];
-export const RECOLOR = ['slash', 'boom', 'hearts', 'firecolor', 'swordskin', 'neonarmor', 'neonchest', 'elytrabright', 'lavacolor', 'portalcolor']; // drawn in cyan, moved to the part's own color
+const ACCENT = ['hotbar', 'containers', 'widgets', 'title'], SOUNDS = ['hitsound', 'alarms'];
+export const RECOLOR = ['slash', 'boom', 'hearts', 'firecolor', 'swordskin', 'neonarmor', 'neonchest', 'elytrabright', 'lavacolor', 'portalcolor', 'climb', 'armoricons', 'xpbar', 'slotglow', 'elytraskin', 'maceskin', 'axeskin', 'crystalskin']; // drawn in cyan, moved to the part's own color
 export const FX = { galaxy: 0, lava: 1, rgb: 2, lightning: 3, ice: 4, matrix: 5, plasma: 6, gold: 7, toxic: 8 };
-const ESP = { frame: 0, plain: 1, tinted: 2, solid: 3, rainbow: 4, pulse: 5, lines: 6 };
+const ESP = { frame: 0, plain: 1, tinted: 2, solid: 3, rainbow: 4, pulse: 5, lines: 6, galaxy: 7, hologram: 8 };
 // parts with files for several styles name them @style/path
-export const variant = (part, on, opt) => ({ firecolor: on.has('fire') ? 'low' : 'tall', lavacolor: on.has('clearlava') ? 'clear' : 'plain', portalcolor: on.has('portal') ? 'clear' : 'plain', espshots: on.has('arrows') ? 'neon' : 'plain' })[part] ?? opt[part]?.style;
+export const variant = (part, on, opt) => ({ firecolor: on.has('fire') ? 'low' : 'tall', lavacolor: on.has('clearlava') ? 'clear' : 'plain', portalcolor: on.has('portal') ? 'clear' : 'plain', espshots: on.has('arrows') ? 'neon' : 'plain', grid: `${on.has('calm') ? 'calm' : 'plain'}-${opt.grid?.style}` })[part] ?? opt[part]?.style;
 /** What a picture of this part looks like in the chosen colors and style. */
 export async function finish(part, path, raw, on, opt, accent) {
   if (!path.endsWith('.png')) return raw;
@@ -178,12 +179,13 @@ export const isPanel = path => /gui\/(container\/|recipe_book|sprites\/(containe
 export const FILES = ['crits', 'attack', 'bow', 'arrows', 'crystals', 'mace', 'wither', 'sounds', 'fire', 'smallshield', 'smalltotem', 'smallitems',
   'crumbs', 'overlays', 'explosions', 'particles', 'blockparticles', 'glint', 'hook', 'shadow', 'weather', 'nofog', 'fullbright', 'hitflash',
   'traps', 'anchor', 'hazards', 'ores', 'water', 'portal', 'beams', 'hotbar', 'containers', 'widgets', 'panorama', 'loading', 'title',
+  'calm', 'grid', 'redstone', 'climb', 'swirls', 'fireworks', 'glow', 'locator', 'scoreboard', 'tooltips', 'slotglow', 'foodicons', 'armoricons', 'xpbar', 'slotnumbers',
   'clearlava', 'lavacolor', 'portalcolor', 'thinweb', 'steps', 'effects', 'bossbar', 'ping', 'smallxp', 'books', 'season', 'rainstyle', 'paintings', 'smallcaps', 'neonchest', 'leaves', 'lowgrass', 'glass', 'spyglass', 'darkblocks', 'holes', 'tnt', 'potions',
   'totemhand', 'pearlthrow', 'loot', 'rocket', 'trapchest', 'infested', 'clouds', 'seagrass', 'breaking',
-  'sky', 'darkgui', 'rgb', 'hearts', 'firecolor', 'blacknetherite', 'weaponfx', 'swordskin', 'totemskin', 'pearlskin', 'armorfx', 'shieldfx', 'glintcolor', 'slash', 'boom', 'critstyle', 'confetti', 'shiny', 'orbs', 'outline', 'whitecrystal',
-  'espplayers', 'mobwalls', 'espcrystals', 'espitems', 'espshots', 'espcarts', 'espnames', 'xray', 'hitsound'];
-const LATE = ['elytrabright', 'blacknetherite', 'neonarmor']; // these carry the marks of armorfx and espplayers themselves
-const NEED_DEFS = ['shieldcd', 'shieldlow', 'count', 'lowstack', 'lowdur', 'cooldown', 'gapple', 'mace', 'bow', 'blocking', 'eating', 'foebow', 'totemhand', 'pearlthrow', 'loot', 'rocket'];
+  'sky', 'darkgui', 'rgb', 'hearts', 'firecolor', 'blacknetherite', 'weaponfx', 'swordskin', 'totemskin', 'pearlskin', 'armorfx', 'shieldfx', 'glintcolor', 'slash', 'boom', 'critstyle', 'confetti', 'shiny', 'orbs', 'moonskin', 'outline', 'whitecrystal', 'crystalskin', 'maceskin', 'axeskin', 'gappleskin', 'living', 'deathfx', 'endportal', 'endsky',
+  'espplayers', 'esptame', 'mobwalls', 'espcrystals', 'espitems', 'espshots', 'espcarts', 'espnames', 'espparticles', 'espmining', 'xray', 'hitsound', 'alarms'];
+const LATE = ['elytrabright', 'elytraskin', 'blacknetherite', 'neonarmor']; // these carry the marks of armorfx and espplayers themselves
+const NEED_DEFS = ['shieldcd', 'shieldlow', 'count', 'lowstack', 'lowdur', 'cooldown', 'gapple', 'mace', 'bow', 'blocking', 'eating', 'foebow', 'foespear', 'totemhand', 'pearlthrow', 'loot', 'rocket'];
 
 /**
  * ids: chosen part ids. opt: {partId: {color, at, ...}}. env: {load(name) -> data/<name>.json,
@@ -195,7 +197,7 @@ export async function build(ids, opt, env, info) {
   const on = new Set(ids), pack = new Map(info.base || []);
   const put = (path, v) => pack.set(NS + path, v instanceof Uint8Array ? v : enc.encode(typeof v === 'string' ? v : JSON.stringify(v)));
   const accent = info.accent || '#40dcff', recolor = accent !== '#40dcff';
-  const need = [...FILES.filter(f => on.has(f) && !LATE.includes(f)), ...LATE.filter(f => on.has(f))], esp = ['espplayers', 'espcrystals', 'espshots', 'espcarts'].some(f => on.has(f));
+  const need = [...FILES.filter(f => on.has(f) && !LATE.includes(f)), ...LATE.filter(f => on.has(f))], esp = ['espplayers', 'espcrystals', 'espshots', 'espcarts', 'esptame'].some(f => on.has(f));
   const data = Object.fromEntries(await Promise.all(need.map(async f => [f, await env.load(f)])));
 
   const patches = [];
@@ -218,7 +220,9 @@ export async function build(ids, opt, env, info) {
   if (on.has('containers') && borrowed('containers', opt) && !on.has('darkgui')) for (const [path, v] of Object.entries(await env.load('darkgui'))) if (isPanel(path)) put(path, v.startsWith('b64:') ? await tint(unb64(v.slice(4)), opt.containers.style) : v);
   if (on.has('xray') && opt.xray.what === 'build') for (const [path, v] of Object.entries(data.xray)) if (path.startsWith('@build/')) put(path.slice(7), v);
   if (on.has('lavacolor') && on.has('clearlava')) for (const p of patches) p[2] = p[2].replace(' && color.r > color.b * 2.0 && color.r > color.g * 1.15', '');
-  if (on.has('hitsound')) put('sounds.json', { ...(data.sounds && JSON.parse(data.sounds['sounds.json'])), ...JSON.parse(data.hitsound['@events']) });
+  if (SOUNDS.some(f => on.has(f))) put('sounds.json', Object.assign({}, ...['sounds', ...SOUNDS].filter(f => on.has(f)).map(f => JSON.parse(data[f]['@events'] ?? data[f]['sounds.json']))));
+  if (on.has('slotnumbers')) put('textures/gui/sprites/hud/hotbar.png', await numbers(pack.get(NS + 'textures/gui/sprites/hud/hotbar.png') ?? unb64(data.slotnumbers['@base'].slice(4))));
+  if (on.has('endsky')) put('shaders/core/position_tex_color.fsh', data.endsky['@fsh'] + data.endsky['@common'] + data.endsky['@' + opt.endsky.style] + data.endsky['@end']);
   if (on.has('sky')) {
     const s = data.sky;
     put('shaders/core/sky.fsh', s['@head'] + s['@common'] + s['@' + opt.sky.style] + s['@main'].replace('@NIGHT@', String(opt.sky.when === 'night')));
@@ -229,8 +233,8 @@ export async function build(ids, opt, env, info) {
     put('shaders/core/panorama.vsh', s['@vsh']);
   }
   if (on.has('firecolor') && on.has('fire')) for (const n of [0, 1]) put(`textures/block/fire_${n}.png.mcmeta`, data.firecolor['@lowmeta']);
-  if (on.has('espcrystals')) put('textures/entity/end_crystal/end_crystal.png', unb64(data.espcrystals[on.has('whitecrystal') ? '@white' : on.has('crystals') ? '@bright' : '@plain'].slice(4)));
-  if (esp) patches.push(...(await env.load('esp'))['@patch'].map(([file, find, text]) => [file, find, text.replace('@PLAYERS@', String(on.has('espplayers'))).replace('@CRYSTALS@', String(on.has('espcrystals'))).replace('@SHOTS@', String(on.has('espshots'))).replace('@CARTS@', String(on.has('espcarts')))
+  if (on.has('espcrystals')) put('textures/entity/end_crystal/end_crystal.png', on.has('crystalskin') ? await stamp(pack.get(NS + 'textures/entity/end_crystal/end_crystal.png'), [17, 99, 204, 2]) : unb64(data.espcrystals[on.has('whitecrystal') ? '@white' : on.has('crystals') ? '@bright' : '@plain'].slice(4)));
+  if (esp) patches.push(...(await env.load('esp'))['@patch'].map(([file, find, text]) => [file, find, text.replace('@PLAYERS@', String(on.has('espplayers'))).replace('@CRYSTALS@', String(on.has('espcrystals'))).replace('@SHOTS@', String(on.has('espshots'))).replace('@CARTS@', String(on.has('espcarts'))).replace('@TAME@', String(on.has('esptame'))).replace('@TCOLOR@', glslColor(opt.esptame.color))
     .replace('@PCOLOR@', glslColor(opt.espplayers.color)).replace('@CCOLOR@', glslColor(opt.espcrystals.color)).replace('@SCOLOR@', glslColor(opt.espshots.color)).replace('@BCOLOR@', glslColor(opt.espcarts.color))
     .replace('@PSTYLE@', ESP[opt.espplayers.style]).replace('@CSTYLE@', ESP[opt.espcrystals.style])]));
   if (patches.length) {

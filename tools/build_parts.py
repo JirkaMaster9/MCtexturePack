@@ -403,7 +403,9 @@ E = edge('textures/entity/end_crystal/end_crystal.png')
 raw('espcrystals', '@bright', png(decor.stamp(E, (17, 99, 204, 2))))
 raw('espcrystals', '@white', png(decor.stamp(Image.open(io.BytesIO(base64.b64decode(parts['whitecrystal']['textures/entity/end_crystal/end_crystal.png'][4:]))).convert('RGBA'), (17, 99, 204, 2))))
 import extra
+import more
 extra.build(parts, put, raw, van, png, patch, JAR, VAN)
+more.build(parts, put, raw, van, png, patch, JAR, VAN)
 for n in ('fire_0', 'fire_1'):  # low flames in the chosen color
     raw('firecolor', f'@low/textures/block/{n}.png', png(decor.cyan(Image.open(io.BytesIO(base64.b64decode(parts['fire'][f'textures/block/{n}.png'][4:]))).convert('RGBA'))))
 raw('firecolor', '@lowmeta', parts['fire']['textures/block/fire_0.png.mcmeta'].encode())
@@ -473,6 +475,7 @@ for n in sorted(P):  # durability
     if n.startswith('items/') and n in VAN and b'minecraft:damage' in PVP.read(A + n):
         defs[n[6:-5]] = J(JAR, n)['model']
 defs['@durability'] = sorted(defs)
+defs['@more'] = {k: {a: b for a, b in J(JAR, f'items/{k}.json').items() if a != 'model'} for k in defs['@durability'] if len(J(JAR, f'items/{k}.json')) > 1}  # how fast a spear swings
 for k in ('bread', 'apple', 'cooked_porkchop', 'enchanted_golden_apple', 'golden_apple', 'ender_pearl', 'wind_charge', 'experience_bottle', 'end_crystal',
           'arrow', 'spectral_arrow', 'golden_carrot', 'cooked_beef', 'firework_rocket', 'chorus_fruit', 'fire_charge',
           'cobweb', 'snowball', 'egg', 'totem_of_undying', 'netherite_ingot'):
