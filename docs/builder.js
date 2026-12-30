@@ -33,6 +33,8 @@ const COOLDOWN = ['ender_pearl', 'wind_charge', 'chorus_fruit'];
 const LOWSTACK = ['golden_apple', 'enchanted_golden_apple', 'ender_pearl', 'wind_charge', 'experience_bottle', 'end_crystal', 'arrow',
   'spectral_arrow', 'golden_carrot', 'cooked_beef', 'firework_rocket', 'chorus_fruit', 'cobweb', 'snowball', 'egg'];
 const FOOD = ['golden_apple', 'enchanted_golden_apple', 'golden_carrot', 'cooked_beef', 'cooked_porkchop', 'bread', 'apple', 'chorus_fruit'];
+const LOOT = ['totem_of_undying', 'enchanted_golden_apple', 'golden_apple', 'end_crystal', 'experience_bottle', 'elytra', 'mace', 'netherite_sword', 'netherite_axe', 'netherite_pickaxe',
+  'netherite_helmet', 'netherite_chestplate', 'netherite_leggings', 'netherite_boots', 'netherite_ingot'];
 const OTHER_HANDS = ['thirdperson_righthand', 'thirdperson_lefthand'];
 const using = (yes, no) => ({ type: 'minecraft:condition', property: 'minecraft:using_item', on_true: yes, on_false: no });
 export const COUNT_PVP = [...LOWSTACK, 'tipped_arrow', 'fire_charge', 'obsidian', 'crying_obsidian', 'respawn_anchor', 'glowstone', 'tnt',
@@ -79,6 +81,10 @@ function itemFiles(on, opt, defs, count) {
     items.bow = pull;
   }
   if (on.has('lowdur')) for (const k of defs['@durability']) if (k !== 'shield') items[k] = lowdur(get(k));
+  if (on.has('rocket')) items.firework_rocket = {
+    type: 'minecraft:select', property: 'minecraft:component', component: 'minecraft:fireworks', fallback: get('firework_rocket'),
+    cases: [1, 2, 3].map(n => ({ when: { flight_duration: n }, model: model('minecraft:item/pvp_rocket_' + n) })),
+  };
   const plain = {};
   for (const k of new Set([...LOWSTACK, ...COOLDOWN])) plain[k] = get(k);
   if (on.has('lowstack')) for (const k of LOWSTACK) {
@@ -117,6 +123,17 @@ function itemFiles(on, opt, defs, count) {
     }
   }
   else if (on.has('eating')) for (const k of FOOD) items[k] = contexts(OTHER_HANDS, using(tinted(plain[k] ?? get(k), opt.eating.color), plain[k] ?? get(k)), get(k));
+  if (on.has('foebow')) {
+    const hot = d => tinted(d, opt.foebow.color), loaded = structuredClone(get('crossbow')), d = get('crossbow');
+    items.bow = contexts(OTHER_HANDS, using(hot(get('bow')), get('bow')), get('bow'));
+    items.crossbow = contexts(OTHER_HANDS, { type: 'minecraft:select', property: 'minecraft:charge_type', cases: [{ when: ['arrow', 'rocket'], model: hot(loaded) }], fallback: using(hot(loaded), d) }, d);
+  }
+  if (on.has('totemhand')) items.totem_of_undying = contexts(OTHER_HANDS, model('minecraft:item/pvp_bright_totem_of_undying', [{ type: 'minecraft:constant', value: int(opt.totemhand.color) }]), get('totem_of_undying'));
+  if (on.has('pearlthrow')) items.ender_pearl = contexts(['ground'], model('minecraft:item/pvp_bright_ender_pearl', [{ type: 'minecraft:constant', value: int(opt.pearlthrow.color) }]), get('ender_pearl'));
+  if (on.has('loot')) for (const k of LOOT) {
+    const tint = k === 'enchanted_golden_apple' && on.has('gapple') && [{ type: 'minecraft:constant', value: int(opt.gapple.color) }];
+    items[k] = contexts(['ground'], model('minecraft:item/pvp_loot_' + k, tint || undefined), get(k));
+  }
   if (SHIELD.some(x => on.has(x))) items.shield = shield(on, opt, out);
   for (const [k, d] of Object.entries(items)) out[`items/${k}.json`] = { model: d };
   return out;
@@ -135,8 +152,9 @@ const ACCENT = ['hotbar', 'containers', 'widgets', 'title'];
 const FILES = ['crits', 'attack', 'bow', 'arrows', 'crystals', 'mace', 'wither', 'sounds', 'fire', 'smallshield', 'smalltotem', 'smallitems',
   'crumbs', 'overlays', 'explosions', 'particles', 'blockparticles', 'glint', 'hook', 'shadow', 'weather', 'nofog', 'fullbright', 'hitflash',
   'traps', 'anchor', 'hazards', 'ores', 'water', 'portal', 'beams', 'hotbar', 'containers', 'widgets', 'panorama', 'loading', 'title',
-  'clearlava', 'mobwalls', 'leaves', 'lowgrass', 'glass', 'spyglass', 'holes', 'tnt', 'potions'];
-const NEED_DEFS = ['shieldcd', 'shieldlow', 'count', 'lowstack', 'lowdur', 'cooldown', 'gapple', 'mace', 'bow', 'blocking', 'eating'];
+  'clearlava', 'mobwalls', 'leaves', 'lowgrass', 'glass', 'spyglass', 'holes', 'tnt', 'potions',
+  'totemhand', 'pearlthrow', 'loot', 'rocket', 'trapchest', 'infested', 'clouds', 'seagrass', 'breaking'];
+const NEED_DEFS = ['shieldcd', 'shieldlow', 'count', 'lowstack', 'lowdur', 'cooldown', 'gapple', 'mace', 'bow', 'blocking', 'eating', 'foebow', 'totemhand', 'pearlthrow', 'loot', 'rocket'];
 
 /**
  * ids: chosen part ids. opt: {partId: {color, at, ...}}. env: {load(name) -> data/<name>.json,

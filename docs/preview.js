@@ -7,7 +7,7 @@ const W = 426, H = 240, RAD = Math.PI / 180;
 // parts whose files can be seen in the preview
 const SEEN = ['crits', 'bow', 'arrows', 'crystals', 'mace', 'wither', 'attack', 'fire', 'smallitems', 'smallshield', 'smalltotem', 'explosions', 'glint',
   'shadow', 'weather', 'spyglass', 'traps', 'anchor', 'hazards', 'ores', 'water', 'portal', 'beams', 'leaves', 'lowgrass', 'glass', 'holes', 'tnt',
-  'potions', 'hotbar', 'containers'];
+  'potions', 'hotbar', 'containers', 'totemhand', 'pearlthrow', 'rocket', 'trapchest', 'infested', 'seagrass', 'breaking'];
 
 const ARENA = { at: [0, 1.15, 0], r: 3.6, yaw: 12, pitch: 5 }, BLOCKS = { at: [40.5, .4, -1], r: 7.6, yaw: 0, pitch: 24 };
 const VIEWS = {
@@ -27,6 +27,11 @@ const VIEWS = {
   mace: { ...ARENA, held: 'netherite_sword', armor: true, life: 9, hand: 'mace' },
   arrows: { ...ARENA, held: 'netherite_sword', armor: true, life: 9, arrows: true },
   wither: { ...ARENA, held: 'netherite_sword', armor: true, life: 7, withered: true },
+  foetotem: { ...ARENA, held: 'netherite_sword', armor: true, life: 9, off: 'totem_of_undying' },
+  foebow: { ...ARENA, held: 'bow', armor: true, life: 9, aim: true },
+  pearl: { ...ARENA, held: 'netherite_sword', armor: true, life: 9, pearl: true },
+  loot: { ...ARENA, held: 'netherite_sword', armor: true, life: 9, loot: true, pitch: 14 },
+  rocket: { ...ARENA, held: 'mace', armor: true, life: 9, hand: 'firework_rocket' },
   inventory: { ...ARENA, held: 'ender_pearl', n: 14, armor: true, life: 9, inventory: true },
 };
 
@@ -120,6 +125,7 @@ function sprite(name, tint) {
   if (name === 'enchanted_golden_apple') layers = [['item/golden_apple', tint]];
   if (name === 'splash_potion') layers = [[on.has('potions') ? 'item/pvp_fill_splash_potion' : 'item/potion_overlay', '#f82423'], ['item/splash_potion']];
   if (name === 'mace' && on.has('mace')) layers.push(['item/edge_mace_breach_overlay']);
+  if (name === 'firework_rocket' && on.has('rocket')) layers.push(['item/pvp_rocket_3']);
   if (name === 'bow') layers = [['item/bow_pulling_2', tint], ...(on.has('bow') ? [['item/pvp_draw_bow_pulling_2']] : [])];
   layers = layers.map(([p, c]) => [img(p), c]).filter(l => l[0]);
   const key = layers.map(([i, c]) => i.src.length + i.src.slice(-60) + (c || '')).join();
@@ -190,7 +196,7 @@ const KINDS = {
   grass: ['block/grass_block_top', 'block/grass_block_side', 'block/dirt'], tnt: ['block/tnt_top', 'block/tnt_side', 'block/tnt_bottom'],
   anchor: ['block/respawn_anchor_top', 'block/respawn_anchor_side3', 'block/respawn_anchor_bottom'], log: ['block/oak_log_top', 'block/oak_log', 'block/oak_log_top'],
   leaves: 'block/oak_leaves', glass: 'block/glass', stained: 'block/red_stained_glass', water: 'block/water_still', lava: 'block/lava_still',
-  tuft: 'block/short_grass', cobweb: 'block/cobweb', berries: 'block/sweet_berry_bush_stage3',
+  infested: 'block/pvp_infested_stone', weed: 'block/seagrass', tuft: 'block/short_grass', cobweb: 'block/cobweb', berries: 'block/sweet_berry_bush_stage3',
 };
 const LOOK = {
   'block/grass_block_top': { color: '#91bd59' }, 'block/short_grass': { color: '#91bd59' }, 'block/oak_leaves': { color: '#77ab2f' }, 'block/glass': { clear: 1 }, 'block/red_stained_glass': { clear: 1 },
@@ -216,7 +222,7 @@ function layout() {
   tree(47, -4);
   fill('obsidian', 31, 0, -5, 34, 4, -5); fill('air', 32, 1, -5, 33, 3, -5);
   for (const x of [39, 40, 41]) for (const z of [0, 1, 2]) put('tuft', x, 0, z);
-  put('beacon', 41, 0, -9);
+  put('beacon', 41, 0, -9); put('infested', 43, 0, -5); put('infested', 38, 0, -5);
 }
 function tree(x, z) { fill('leaves', x - 1, 2, z - 1, x + 1, 3, z + 1); put('leaves', x, 4, z); fill('log', x, 0, z, x, 2, z); }
 
@@ -253,6 +259,18 @@ function half(scene, left) {
   const portal = new Mesher();
   for (const x of [32, 33]) for (const y of [1, 2, 3]) portal.quad([[x, y + 1, -4.5], [x + 1, y + 1, -4.5], [x + 1, y, -4.5], [x, y, -4.5]], UV, 1);
   side.add(new T.Mesh(portal.done(), mat('block/nether_portal', LOOK['block/nether_portal'])));
+  const weed = new Mesher();
+  for (const [x, z] of [[42, 0], [44, 1], [43, 2]]) for (const [a, b] of [[0, 1], [1, 0]]) weed.quad([[x, -1, z + a], [x + 1, -1, z + b], [x + 1, -2, z + b], [x, -2, z + a]], UV, 1);
+  side.add(new T.Mesh(weed.done(), mat('block/seagrass', { frames: 1 })));
+  // cracks on one stone, multiplied with the block like in the game
+  const crack = new Mesher(); crack.quad([[41, 1, -3.99], [42, 1, -3.99], [42, 0, -3.99], [41, 0, -3.99]], UV, 1);
+  const cm = mat('block/destroy_stage_8', { crack: 1 });
+  cm.blending = T.CustomBlending; cm.blendSrc = T.DstColorFactor; cm.blendDst = T.SrcColorFactor; cm.transparent = true; cm.depthWrite = false;
+  side.add(new T.Mesh(crack.done(), cm));
+  // trapped chest, its texture is stored upside down
+  const ch = new T.Group(), wood = mat('entity/chest/trapped', { hand: 1 });
+  ch.add(box(wood, [0, 19], [1, 0, 1], [14, 10, 14]), box(wood, [0, 0], [1, 9.01, 1], [14, 5, 14]), box(wood, [0, 0], [7, 7, 15], [2, 4, 1]));
+  ch.scale.setScalar(1 / 16); ch.position.set(45, 0, -2); side.add(ch);
   // beacon beam: the texture repeats upwards
   const beam = new Mesher();
   for (const [a, b] of [[[41.3, -8.7], [41.7, -8.7]], [[41.7, -8.7], [41.7, -8.3]], [[41.7, -8.3], [41.3, -8.3]], [[41.3, -8.3], [41.3, -8.7]]]) beam.quad([[a[0], 30, a[1]], [b[0], 30, b[1]], [b[0], 1, b[1]], [a[0], 1, a[1]]], [[0, 0], [1, 0], [1, 4], [0, 4]], 1);
@@ -305,7 +323,7 @@ function hand(arm, left) {
 }
 
 // ---- stage ----
-let renderer, hud, holder, cam, handCam, world, mobs, hands, foe, foeR, foeL, zombie, crystal, sun, shadow, crits, boom, arrow, yaw = 0, pitch = 0, dirty = true, visible = true;
+let renderer, hud, holder, cam, handCam, world, mobs, hands, foe, foeR, foeL, zombie, crystal, sun, shadow, crits, boom, arrow, things, yaw = 0, pitch = 0, dirty = true, visible = true;
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const boomMats = [];
 
@@ -357,6 +375,7 @@ export async function start(box3d, load) {
   const ag = am.done();
   for (const [x, y, z, r] of [[-1.1, 1.5, 1, .3], [.9, 1.1, .6, 2.9], [1.5, 1.9, -.4, .1]]) { const a = new T.Mesh(ag, mat('entity/projectiles/arrow', {})); a.position.set(x, y, z); a.rotation.y = r; arrow.add(a); }
   world.add(arrow);
+  things = new T.Group(); world.add(things);
 
   let from = null;
   hud.onpointerdown = e => { from = [e.clientX, e.clientY, yaw, pitch]; hud.setPointerCapture(e.pointerId); };
@@ -378,7 +397,7 @@ export async function draw(parts, options, scene, color, load) {
   const mine = ++ticket, names = SEEN.filter(p => parts.has(p)), got = await Promise.all(names.map(load));
   const next = Object.fromEntries(names.map((n, i) => [n, got[i]]));
   const want = new Set(Object.keys(base));
-  for (const f of got) for (const p in f) if (want.has(p) || /pvp_fill_splash|breach_overlay|draw_bow_pulling_2/.test(p)) want.add(p);
+  for (const f of got) for (const p in f) if (want.has(p) || /pvp_fill_splash|breach_overlay|draw_bow_pulling_2|pvp_bright|pvp_rocket_3/.test(p)) want.add(p);
   const pictures = [...want].filter(p => p.endsWith('.png'));
   await Promise.all(pictures.map(p => { for (const n in next) if (next[n][p]) return image(next[n][p]); return image(base[p]); }));
   if (mine !== ticket) return;
@@ -414,10 +433,17 @@ function dress() {
   foe.armor.forEach(a => { a.visible = !!view.armor; });
   foe.over.color.set(on.has('hitflash') ? opt.hitflash.color : '#ff0000'); foe.over.opacity = on.has('hitflash') ? opt.hitflash.at / 100 : .3;
   foe.p.right.rotation.x = -.35; foe.p.left.rotation.set(view.block ? -.94 : -.35, view.block ? .52 : 0, 0);
+  if (view.aim) { foe.p.right.rotation.set(-1.57, -.1, 0); foe.p.left.rotation.set(-1.57, .5, 0); }
+  things.clear();
+  const thing = (name, tint, size, ...at) => { const m = itemMesh(name, tint); m.scale.setScalar(size); m.position.set(...at); things.add(m); };
+  if (view.pearl) { const b = on.has('pearlthrow'); thing(b ? 'pvp_bright_ender_pearl' : 'ender_pearl', b && opt.pearlthrow.color, .4, 1.25, 1.9, .6); }
+  if (view.loot) [['totem_of_undying', -1.5], ['enchanted_golden_apple', -.75, on.has('gapple') && opt.gapple.color], ['netherite_axe', .75], ['mace', 1.5]].forEach(([n, x, c]) => thing(n, c, on.has('loot') ? 1 : .5, x, on.has('loot') ? .6 : .3, 1.1));
   foeR.clear(); foeL.clear(); hands.clear();
-  if (view.held) foeR.add(posed(itemMesh(view.held, view.eat && on.has('eating') ? opt.eating.color : null, view.n), view.n && on.has('count') ? 'count' : view.held, 'thirdperson'));
+  const heat = view.eat && on.has('eating') ? opt.eating.color : view.aim && on.has('foebow') ? opt.foebow.color : null;
+  if (view.held) foeR.add(posed(itemMesh(view.held, heat, view.n), view.n && on.has('count') ? 'count' : view.held, 'thirdperson'));
   const pose = view.block ? 'shield_blocking' : 'shield';
-  if (view.held) foeL.add(posed(shieldMesh(view.block && on.has('blocking') && opt.blocking.color), pose, 'thirdperson', true));
+  if (view.off) foeL.add(posed(on.has('totemhand') ? itemMesh('pvp_bright_' + view.off, opt.totemhand.color) : itemMesh(view.off), 'generated', 'thirdperson', true));
+  else if (view.held && !view.aim) foeL.add(posed(shieldMesh(view.block && on.has('blocking') && opt.blocking.color), pose, 'thirdperson', true));
   const film = view.cooldown ? on.has('shieldcd') && opt.shieldcd.color : view.low && on.has('shieldlow') && opt.shieldlow.color;
   const mine = view.hand || 'netherite_sword';
   const r = new T.Group(), l = new T.Group();
@@ -447,6 +473,7 @@ function frame(t) {
     if (map?.userData.n) map.offset.y = (Math.floor(t * 8) % map.userData.n) / map.userData.n;
     if (o.scroll && map) map.offset.set(t * .06 % 1, t * .1 % 1);
   }
+  if (view.pearl || view.loot) things.children.forEach(m => { m.rotation.y = view.pearl ? .2 : t; });
   crystal.spin.rotation.y = t * 1.6; crystal.spin.position.y = Math.sin(t * 2.2) * .12;
   foe.p.right.rotation.z = Math.cos(t * 1.8) * .05 + .05; foe.p.left.rotation.z = -foe.p.right.rotation.z;
   const beat = t % 1.8, hurt = view.hurt && beat < .7;

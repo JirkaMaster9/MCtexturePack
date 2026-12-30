@@ -342,6 +342,55 @@ for n in ('potion', 'splash_potion', 'lingering_potion'):
     m['textures']['layer0'] = f'minecraft:item/pvp_fill_{n}'
     put('potions', f'models/item/{n}.json', json.dumps(m).encode())
 
+# items drawn almost white, so that builder.js can give them any color
+for part, n in (('totemhand', 'totem_of_undying'), ('pearlthrow', 'ender_pearl')):
+    v = van(f'textures/item/{n}.png')
+    v.putdata([(*[min(255, 120 + max(r, g, b) * 135 // 255)] * 3, a) for r, g, b, a in v.getdata()])
+    put(part, f'textures/item/pvp_bright_{n}.png', png(v))
+    put(part, f'models/item/pvp_bright_{n}.json', json.dumps({'parent': f'minecraft:item/{n}', 'textures': {'layer0': f'minecraft:item/pvp_bright_{n}'}}).encode())
+LOOT = ('totem_of_undying enchanted_golden_apple golden_apple end_crystal experience_bottle elytra mace netherite_sword netherite_axe netherite_pickaxe '
+        'netherite_helmet netherite_chestplate netherite_leggings netherite_boots netherite_ingot').split()
+for n in LOOT:
+    m = json.loads(JAR.read(A + f'items/{n}.json'))['model']
+    while m['type'] != 'minecraft:model':
+        m = m.get('fallback') or m['on_false']
+    put('loot', f'models/item/pvp_loot_{n}.json', json.dumps({'parent': m['model'], 'display': {'ground': {'translation': [0, 6, 0], 'scale': [1, 1, 1]}}}).encode())
+
+# rockets: the flight duration as a digit in the free corner
+DIGITS = {1: ('010', '110', '010', '010', '111'), 2: ('111', '001', '111', '100', '111'), 3: ('111', '001', '111', '001', '111')}
+for d, col in ((1, (255, 90, 80)), (2, (255, 220, 70)), (3, (90, 255, 110))):
+    o = Image.new('RGBA', (16, 16))
+    dots = {(x + 1, y + 1) for y, row in enumerate(DIGITS[d]) for x, c in enumerate(row) if c == '1'}
+    for x, y in {(x + a, y + b) for x, y in dots for a in (-1, 0, 1) for b in (-1, 0, 1)}:
+        o.putpixel((x, y), (15, 15, 20, 255))
+    for q in dots:
+        o.putpixel(q, (*col, 255))
+    put('rocket', f'textures/item/pvp_rocket_{d}.png', png(o))
+    put('rocket', f'models/item/pvp_rocket_{d}.json', json.dumps({'parent': 'minecraft:item/generated', 'textures': {'layer0': 'minecraft:item/firework_rocket', 'layer1': f'minecraft:item/pvp_rocket_{d}'}}).encode())
+
+for n in ('trapped', 'trapped_left', 'trapped_right'):
+    v = van(f'textures/entity/chest/{n}.png')
+    v.putdata([(min(255, r * 5 // 4 + 30), g * 2 // 5, b * 2 // 5, a) for r, g, b, a in v.getdata()])
+    put('trapchest', f'textures/entity/chest/{n}.png', png(v))
+for n in ('stone', 'cobblestone', 'stone_bricks', 'mossy_stone_bricks', 'cracked_stone_bricks', 'chiseled_stone_bricks', 'deepslate'):
+    put('infested', f'textures/block/pvp_infested_{n}.png', framed(n, (255, 60, 200)))
+    put('infested', f'models/block/pvp_infested_{n}.json', json.dumps({'parent': 'minecraft:block/cube_all', 'textures': {'all': f'minecraft:block/pvp_infested_{n}'}}).encode())
+    put('infested', f'blockstates/infested_{n}.json', json.dumps({'variants': {'': {'model': f'minecraft:block/pvp_infested_{n}'}}}).encode())
+put('clouds', 'textures/environment/clouds.png', png(Image.new('RGBA', van('textures/environment/clouds.png').size)))
+for n in ('seagrass', 'tall_seagrass_bottom', 'tall_seagrass_top', 'kelp', 'kelp_plant'):
+    v = van(f'textures/block/{n}.png')
+    for y in range(v.height):
+        for x in range(16):
+            if (n == 'tall_seagrass_top') or ('sea' in n and y % 16 < 11) or ('kelp' in n and x not in (7, 8)):
+                v.putpixel((x, y), (0, 0, 0, 0))
+    put('seagrass', f'textures/block/{n}.png', png(v))
+    put('seagrass', f'textures/block/{n}.png.mcmeta', JAR.read(A + f'textures/block/{n}.png.mcmeta'))
+for i in range(10):  # the game multiplies these with the block, 128 is neutral
+    v = van(f'textures/block/destroy_stage_{i}.png')
+    col = (60 + 195 * min(1, i / 5), 255 - 215 * max(0, (i - 4) / 5), 40)
+    v.putdata([(*(int(c) for c in col), 255) if a > 20 else (0, 0, 0, 0) for r, g, b, a in v.getdata()])
+    put('breaking', f'textures/block/destroy_stage_{i}.png', png(v))
+
 # ---- GUI and menu -------------------------------------------------------------
 gui = lambda part, pat: take(part, GUI, {n for n in G if n in VAN}, T + pat)
 gui('hotbar', r'gui/sprites/hud/.*')
@@ -409,7 +458,7 @@ for n in sorted(P):  # durability
 defs['@durability'] = sorted(defs)
 for k in ('bread', 'apple', 'cooked_porkchop', 'enchanted_golden_apple', 'golden_apple', 'ender_pearl', 'wind_charge', 'experience_bottle', 'end_crystal',
           'arrow', 'spectral_arrow', 'golden_carrot', 'cooked_beef', 'firework_rocket', 'chorus_fruit', 'fire_charge',
-          'cobweb', 'snowball', 'egg'):
+          'cobweb', 'snowball', 'egg', 'totem_of_undying', 'netherite_ingot'):
     defs[k] = J(JAR, f'items/{k}.json')['model']
 mace = J(PVP, 'items/mace.json')['model']['fallback']
 defs['@mace'] = mace

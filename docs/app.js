@@ -47,7 +47,8 @@ const SHOWS = { shieldcd: 'shield', cooldown: 'shield', shieldlow: 'low', lowdur
   blocking: 'blocking', eating: 'eating', count: 'eating', hitflash: 'hit', crits: 'fight', attack: 'fight', explosions: 'fight', crystals: 'walls', mobwalls: 'walls', fullbright: 'night', glint: 'blocking',
   nofog: 'fog', spyglass: 'scope', smalltotem: 'totem', bow: 'bow', mace: 'mace', arrows: 'arrows', wither: 'wither', traps: 'blocks', anchor: 'blocks', hazards: 'blocks', ores: 'blocks', water: 'blocks',
   clearlava: 'blocks', leaves: 'blocks', lowgrass: 'blocks', glass: 'blocks', holes: 'blocks', tnt: 'blocks', portal: 'blocks', beams: 'blocks',
-  sounds: null, crumbs: null, particles: null, blockparticles: null, hook: null, panorama: null, loading: null, title: null };
+  foebow: 'foebow', totemhand: 'foetotem', pearlthrow: 'pearl', loot: 'loot', rocket: 'rocket', trapchest: 'blocks', infested: 'blocks', seagrass: 'blocks', breaking: 'blocks',
+  clouds: null, sounds: null, crumbs: null, particles: null, blockparticles: null, hook: null, panorama: null, loading: null, title: null };
 const pic = p => { const i = el('i', { className: 'pic' }); i.style.backgroundPositionX = `${PARTS.indexOf(p) / (PARTS.length - 1) * 100}%`; return i; };
 
 function settings(p) {

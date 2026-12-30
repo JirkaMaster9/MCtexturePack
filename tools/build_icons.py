@@ -132,6 +132,17 @@ E['glass'] = big(P('glass', 'block/glass'))
 E['holes'] = big(P('holes', 'block/obsidian'))
 E['tnt'] = big(P('tnt', 'block/tnt_side'))
 
+E['foebow'] = item('bow_pulling_2', (255, 70, 70))
+E['totemhand'] = big(tint(P('totemhand', 'item/pvp_bright_totem_of_undying'), (80, 255, 120)))
+E['pearlthrow'] = big(tint(P('pearlthrow', 'item/pvp_bright_ender_pearl'), (255, 90, 240)))
+c = new(); on(c, V('item/totem_of_undying').resize((12, 12), 0), 0, 19); E['loot'] = on(c, V('item/totem_of_undying').resize((22, 22), 0), 10, 5)
+E['rocket'] = on(item('firework_rocket'), big(P('rocket', 'item/pvp_rocket_3')))
+c = new((105, 170, 240, 255)); d = ImageDraw.Draw(c); d.rectangle((3, 12, 28, 18), fill='white'); d.rectangle((9, 7, 21, 12), fill='white'); E['clouds'] = no(c)
+t = P('trapchest', 'entity/chest/trapped'); c = new(); on(c, big(t.crop((14, 33, 28, 43)).transpose(1), 28), 2, 11); on(c, big(t.crop((14, 14, 28, 19)).transpose(1), 28), 2, 2); d = ImageDraw.Draw(c); d.rectangle((14, 9, 17, 16), fill=(210, 210, 215, 255)); E['trapchest'] = c
+E['infested'] = big(P('infested', 'block/pvp_infested_stone'))
+E['seagrass'] = on(new((45, 100, 215, 255)), big(frame0(P('seagrass', 'block/seagrass'))))
+c = big(V('block/stone')); E['breaking'] = on(c, big(P('breaking', 'block/destroy_stage_8')))
+
 assert set(order) == set(E), set(order) ^ set(E)
 sheet = Image.new('RGBA', (32 * len(order), 32))
 for i, k in enumerate(order):
