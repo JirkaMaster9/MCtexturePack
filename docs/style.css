@@ -38,7 +38,6 @@ main+section{padding-top:36px}
 .part input[type=checkbox]{appearance:none;width:24px;height:24px;margin:0;background:var(--deep);border:2px solid var(--soft);cursor:pointer}
 .part input[type=checkbox]:checked{background:var(--edge) url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'><path d='M2 5h1v1h1v1h1V6h1V5h1V4h1V3h1v1H8v1H7v1H6v1H5v1H4V7H3V6H2z' fill='%2304222b'/></svg>") center/contain;border-color:var(--edge)}
 .part .note{margin:8px 0 0 38px;font-size:14px;color:var(--soft)}
-.part .ban{margin:8px 0 0 38px;font-size:14px;font-weight:700;color:#ffb0a8}
 .opts{margin:10px 0 0 38px;display:grid;gap:8px}.opts label{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:15px}
 .part:not(.on) .opts{display:none}
 .help{padding-block:44px 60px;max-width:1240px}.help h2:not(:first-child){margin-top:32px}.help li{margin:6px 0;max-width:70ch}a{color:var(--edge)}

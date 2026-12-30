@@ -47,7 +47,6 @@ function partCard(p) {
   box.onchange = () => { box.checked ? state.ids.add(p.id) : state.ids.delete(p.id); changed(); };
   const card = el('div', { className: 'part', id: 'card-' + p.id }, el('label', {}, box, el('b', { textContent: p.name }), el('span', { textContent: p.text })));
   if (p.note) card.append(el('p', { className: 'note', textContent: p.note }));
-  if (p.ban) card.append(el('p', { className: 'ban', textContent: 'Check server rules' }));
   const opts = el('div', { className: 'opts' }), o = state.opt[p.id];
   if (p.color) {
     const i = el('input', { type: 'color', id: 'c-' + p.id });

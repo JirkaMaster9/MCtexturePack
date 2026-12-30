@@ -1,5 +1,5 @@
 // The list of parts shown on the site. Every id has a file in data/ or is generated in builder.js.
-// note: shown under the part. ban: some servers forbid it.
+// note: shown under the part.
 export const CATS = [
   ['fight', 'Fight information'],
   ['view', 'Clear view'],
@@ -40,13 +40,13 @@ export const PARTS = [
   { id: 'hook', cat: 'view', name: 'Hidden fishing hook', text: 'The bobber does not block your view when you rod someone.' },
   { id: 'shadow', cat: 'view', name: 'No entity shadows', text: 'Removes the round shadow under players and mobs.' },
   { id: 'weather', cat: 'view', name: 'Thin rain and small sun', text: 'Rain and snow are barely visible and the sun is smaller.' },
-  { id: 'nofog', cat: 'view', name: 'No fog', text: 'Removes distance, water and Nether fog. Blindness and Darkness still work.', note: 'Sodium draws the terrain with its own fog and shows a warning about this part, so there it mainly affects players and mobs.', ban: true },
-  { id: 'fullbright', cat: 'view', name: 'Fullbright', text: 'Bright caves and nights.', ban: true },
+  { id: 'nofog', cat: 'view', name: 'No fog', text: 'Removes distance, water and Nether fog. Blindness and Darkness still work.', note: 'Sodium draws the terrain with its own fog and shows a warning about this part, so there it mainly affects players and mobs.' },
+  { id: 'fullbright', cat: 'view', name: 'Fullbright', text: 'Bright caves and nights.' },
 
   { id: 'traps', cat: 'world', name: 'Trap finder', text: 'White frame around cobwebs, red tripwire and red pressure plates.' },
   { id: 'anchor', cat: 'world', name: 'Anchor charge bars', text: 'A respawn anchor shows its charge on every side, from red to green.' },
   { id: 'hazards', cat: 'world', name: 'Hazard blocks', text: 'Blue frame on powder snow and red berry bushes.' },
-  { id: 'ores', cat: 'world', name: 'Ore borders', text: 'A colored frame around every ore you can see.', ban: true },
+  { id: 'ores', cat: 'world', name: 'Ore borders', text: 'A colored frame around every ore you can see.' },
   { id: 'water', cat: 'world', name: 'Clear water', text: 'See-through water for fights near rivers and oceans.' },
   { id: 'portal', cat: 'world', name: 'Clear nether portal', text: 'You can see who is waiting on the other side.' },
   { id: 'beams', cat: 'world', name: 'Thin beams', text: 'Slim beacon and end crystal beams.' },
