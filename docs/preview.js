@@ -9,7 +9,8 @@ const SEEN = ['crits', 'bow', 'arrows', 'crystals', 'mace', 'wither', 'attack', 
   'shadow', 'weather', 'spyglass', 'traps', 'anchor', 'hazards', 'ores', 'water', 'portal', 'beams', 'leaves', 'lowgrass', 'glass', 'holes', 'tnt',
   'potions', 'hotbar', 'containers', 'totemhand', 'pearlthrow', 'rocket', 'trapchest', 'infested', 'seagrass', 'breaking',
   'sky', 'blacknetherite', 'weaponfx', 'shieldfx', 'hearts', 'firecolor', 'critstyle', 'slash', 'boom', 'confetti', 'rgb', 'shiny', 'orbs', 'whitecrystal', 'darkblocks', 'darkgui', 'title', 'widgets', 'panorama',
-  'swordskin', 'totemskin', 'pearlskin', 'neonarmor', 'neonchest', 'lavacolor', 'portalcolor', 'thinweb', 'effects', 'bossbar', 'rainstyle', 'season']
+  'swordskin', 'totemskin', 'pearlskin', 'neonarmor', 'neonchest', 'lavacolor', 'portalcolor', 'thinweb', 'effects', 'bossbar', 'rainstyle', 'season',
+  'calm', 'grid', 'maceskin', 'axeskin', 'gappleskin', 'crystalskin', 'living', 'foodicons', 'armoricons', 'xpbar', 'tooltips', 'slotglow']
   .sort((a, b) => FILES.indexOf(b) - FILES.indexOf(a)); // the last file wins, like in the pack
 const PLAIN = new Set(['block/stone', 'block/dirt', 'block/grass_block_top', 'block/grass_block_side', 'block/pvp_infested_stone', 'block/short_grass']);
 
@@ -46,6 +47,9 @@ const VIEWS = {
   rocket: { ...ARENA, held: 'mace', armor: true, life: 9, hand: 'firework_rocket' },
   gear: { ...ARENA, held: 'netherite_sword', armor: true, life: 9, r: 2.7, yaw: 24 },
   look: { ...ARENA, at: [0, 2.7, 0], r: 4.6, pitch: -9, yaw: -10, held: 'netherite_sword', armor: true, life: 9 },
+  axe: { ...ARENA, held: 'netherite_sword', armor: true, life: 9, hand: 'netherite_axe', drop: 'netherite_axe' },
+  apple: { ...ARENA, held: 'netherite_sword', armor: true, life: 5, hand: 'golden_apple', drop: 'golden_apple' },
+  ground: { ...ARENA, at: [-4.5, .6, -2.6], r: 4.4, yaw: 0, pitch: 32, life: 9 },
   menu: { ...ARENA, menu: true },
   inventory: { ...ARENA, held: 'ender_pearl', n: 14, armor: true, life: 9, inventory: true },
 };
@@ -154,7 +158,7 @@ function sprite(name, tint) {
   let layers = [['item/' + name, tint]];
   if (name === 'enchanted_golden_apple') layers = [['item/golden_apple', tint]];
   if (name === 'splash_potion') layers = [[on.has('potions') ? 'item/pvp_fill_splash_potion' : 'item/potion_overlay', '#f82423'], ['item/splash_potion']];
-  if (name === 'mace' && on.has('mace')) layers.push(['item/edge_mace_breach_overlay']);
+  if (name === 'mace' && on.has('mace') && !on.has('maceskin')) layers.push(['item/edge_mace_breach_overlay']);
   if (name === 'firework_rocket' && on.has('rocket')) layers.push(['item/pvp_rocket_3']);
   if (name === 'bow') layers = [['item/bow_pulling_2', tint], ...(on.has('bow') ? [['item/pvp_draw_bow_pulling_2']] : [])];
   layers = layers.map(([p, c]) => [img(p), c]).filter(l => l[0]);
@@ -230,7 +234,7 @@ const KINDS = {
 };
 const LOOK = {
   'block/grass_block_top': { color: '#91bd59' }, 'block/short_grass': { color: '#91bd59' }, 'block/oak_leaves': { color: '#77ab2f' }, 'block/glass': { clear: 1 }, 'block/red_stained_glass': { clear: 1 },
-  'block/diamond_block': { frames: 1 }, 'block/gold_block': { frames: 1 }, 'block/emerald_block': { frames: 1 }, 'block/netherite_block': { frames: 1 },
+  'block/obsidian': { frames: 1 }, 'block/diamond_block': { frames: 1 }, 'block/gold_block': { frames: 1 }, 'block/emerald_block': { frames: 1 }, 'block/netherite_block': { frames: 1 },
   'block/water_still': { clear: 1, color: '#3f76e4', frames: 1 }, 'block/lava_still': { glow: 1, frames: 1, lava: 1 }, 'block/nether_portal': { clear: 1, glow: 1, frames: 1 }, 'block/respawn_anchor_top': { frames: 1 },
 };
 const SEASON = { autumn: ['#d68e30', '#de601e'], sakura: ['#96c46e', '#ffa0c8'], winter: ['#d6e8f0', '#c4deec'], summer: ['#60d630', '#34be28'], dead: ['#847a60', '#6e604c'], alien: ['#9646dc', '#3ce6d2'] };
@@ -500,6 +504,20 @@ export async function draw(parts, options, scene, color, load) {
   dirty = true;
 }
 
+let stars;
+/** The star cloud on players and crystals in the galaxy style. */
+function space() {
+  if (!stars) {
+    const c = canvas(64, 64), x = c.getContext('2d');
+    for (let i = 0; i < 64; i++) for (let j = 0; j < 64; j++) {
+      const a = Math.sin(i * .21 + Math.sin(j * .17) * 2) * .5 + .5, b = Math.sin(j * .23 + i * .11) * .5 + .5, s = Math.sin(i * 127.1 + j * 311.7) * 43758.5, star = s - Math.floor(s) > .97;
+      x.fillStyle = star ? '#fff' : `rgb(${40 + 90 * a},${20 + 80 * a * b},${110 + 110 * b})`; x.fillRect(i, j, 1, 1);
+    }
+    stars = texture(c);
+  }
+  return stars;
+}
+
 /** Puts the current textures, colors and items into the scene. */
 function dress() {
   const night = view.night && !on.has('fullbright'), dim = night ? [.2, .22, .32] : [1, 1, 1];
@@ -530,8 +548,9 @@ function dress() {
   behind.mate.over.opacity = 0;
   for (const k of ['espplayers', 'espcrystals']) if (on.has(k)) {
     const b = behind[k], { style, color } = opt[k];
-    b.line.color.set(color); b.over.color.set(color); b.over.opacity = { frame: .32, tinted: .45, plain: 0, lines: 0 }[style] ?? 1;
-    for (const p of b.parts) { p.edges.visible = style === 'frame' || style === 'lines'; p.skin.visible = b.over.opacity > 0; p.m.material = style === 'lines' ? HIDDEN : p.look; }
+    b.line.color.set(color); b.over.color.set(style === 'galaxy' ? '#fff' : color); b.over.opacity = { frame: .32, tinted: .45, plain: 0, lines: 0, hologram: .4 }[style] ?? 1;
+    b.over.map = style === 'galaxy' ? space() : null; b.over.needsUpdate = true;
+    for (const p of b.parts) { p.edges.visible = ['frame', 'lines', 'hologram'].includes(style); p.skin.visible = b.over.opacity > 0; p.m.material = style === 'lines' || style === 'hologram' ? HIDDEN : p.look; }
   }
   behind.mate.armor.forEach(a => { a.visible = true; });
   arrow.visible = !!view.arrows;
@@ -544,6 +563,7 @@ function dress() {
   things.clear();
   const thing = (name, tint, size, ...at) => { const m = itemMesh(name, tint); m.scale.setScalar(size); m.position.set(...at); things.add(m); };
   if (view.pearl) { const b = on.has('pearlthrow'); thing(b ? 'pvp_bright_ender_pearl' : 'ender_pearl', b && opt.pearlthrow.color, .4, 1.25, 1.9, .6); }
+  if (view.drop) thing(view.drop, view.drop === 'golden_apple' && on.has('gapple') && opt.gapple.color, .8, 1, 1.3, 1.2);
   if (view.loot) [['totem_of_undying', -1.5], ['enchanted_golden_apple', -.75, on.has('gapple') && opt.gapple.color], ['netherite_axe', .75], ['mace', 1.5]].forEach(([n, x, c]) => thing(n, c, on.has('loot') ? 1 : .5, x, on.has('loot') ? .6 : .3, 1.1));
   foeR.clear(); foeL.clear(); hands.clear();
   const heat = view.eat && on.has('eating') ? opt.eating.color : view.aim && on.has('foebow') ? opt.foebow.color : null;
@@ -698,7 +718,7 @@ function drawHud(t) {
   const hx = W / 2 - 91, hy = H - 22, few = view.few;
   c.drawImage(gui('hotbar'), hx, hy, 182, 22); const sel = gui('hotbar_selection'), many = sel.height > sel.width * 2 ? sel.height / 23 : 1;
   c.drawImage(sel, 0, Math.floor(t * 10 % many) * (sel.height / many), sel.width, sel.height / many, hx - 1, hy - 1, 24, 23);
-  const xp = gui('experience_bar_progress'), xn = xp.height / 5; c.drawImage(gui('experience_bar_background'), hx, hy - 7, 182, 5); c.drawImage(xp, 0, Math.floor(t * 10 % xn) * 5, 120, 5, hx, hy - 7, 120, 5);
+  const xp = gui('experience_bar_progress'), xs = xp.width / 182, xn = xp.height / 5 / xs; c.drawImage(gui('experience_bar_background'), hx, hy - 7, 182, 5); c.drawImage(xp, 0, Math.floor(t * 10 % xn) * 5 * xs, 120 * xs, 5 * xs, hx, hy - 7, 120, 5);
   if (on.has('hotbar') && !on.has('rgb') && !on.has('darkgui')) { c.strokeStyle = accent; c.lineWidth = 1; c.strokeRect(hx - .5, hy - .5, 23, 22); }
   const slots = [[view.hand || 'netherite_sword', 0], ['netherite_axe', 0], ['golden_apple', few ? 3 : 12], ['enchanted_golden_apple', 7], ['ender_pearl', few ? 2 : 14], ['mace', 0], ['wind_charge', 32], ['splash_potion', 0], ['cooked_beef', 64]];
   const icons = slots.map(([n, count], i) => {
@@ -710,7 +730,9 @@ function drawHud(t) {
     return sprite(n, col);
   });
   slots.forEach(([, n], i) => { c.drawImage(icons[i], hx + 3 + i * 20, hy + 3, 16, 16); if (n) text(n, hx + 20 + i * 20, hy + 19); });
+  if (on.has('slotnumbers')) for (let i = 0; i < 9; i++) { rect('rgba(0,0,0,.67)', hx + 2 + i * 20, hy + 2, 5, 7); c.font = '500 8px "Pixelify Sans",monospace'; c.textAlign = 'center'; c.fillStyle = '#fff'; c.fillText(i + 1, hx + 4.5 + i * 20, hy + 8); }
   for (let i = 0; i < 10; i++) {
+    if (view.armor) c.drawImage(gui(i < 8 ? 'armor_full' : 'armor_empty'), hx + i * 8, hy - 27, 9, 9);
     c.drawImage(gui('heart/container'), hx + i * 8, hy - 17, 9, 9); if (i < view.life) c.drawImage(gui(view.withered ? 'heart/withered_full' : 'heart/full'), hx + i * 8, hy - 17, 9, 9);
     c.drawImage(gui('food_empty'), hx + 173 - i * 8, hy - 17, 9, 9); if (i < 8) c.drawImage(gui('food_full'), hx + 173 - i * 8, hy - 17, 9, 9);
   }
@@ -720,5 +742,15 @@ function drawHud(t) {
     c.drawImage(i, 0, 0, 176 * s, 166 * s, W / 2 - 88, H / 2 - 83, 176, 166);
     icons.forEach((n, j) => { c.drawImage(n, W / 2 - 80 + j * 18, H / 2 + 59, 16, 16); if (slots[j][1]) text(slots[j][1], W / 2 - 63 + j * 18, H / 2 + 75); });
     c.font = '500 10px "Pixelify Sans",monospace'; c.textAlign = 'left'; c.fillStyle = on.has('containers') || on.has('darkgui') ? '#e1e1e1' : '#404040'; c.fillText('Crafting', W / 2 + 9, H / 2 - 69);
+    // the mouse is on the second slot
+    const tx = W / 2 - 52, ty = H / 2 + 6, slot = part => img('gui/sprites/container/slot_highlight_' + part);
+    for (const part of ['back', 'front']) c.drawImage(slot(part), W / 2 - 66, H / 2 + 55, 24, 24);
+    for (const n of ['background', 'frame']) nine(c, img('gui/sprites/tooltip/' + n), tx - 12, ty - 12, 124, 66);
+    [['Netherite Axe', '#55ffff'], ['Sharpness V', '#aaa'], ['Efficiency V', '#aaa'], ['Unbreaking III', '#aaa']].forEach(([n, col], i) => { c.fillStyle = col; c.fillText(n, tx, ty + 8 + i * 10 + (i && 2)); });
   }
+}
+/** Stretches a tooltip picture, keeping its corners. */
+function nine(c, im, x, y, w, h) {
+  const s = im.width / 100, n = 10, X = [[0, n, x, n], [n, 80, x + n, w - 2 * n], [90, n, x + w - n, n]], Y = [[0, n, y, n], [n, 80, y + n, h - 2 * n], [90, n, y + h - n, n]];
+  for (const [a, b, d, e] of X) for (const [f, g, i, j] of Y) c.drawImage(im, a * s, f * s, b * s, g * s, d, i, e, j);
 }

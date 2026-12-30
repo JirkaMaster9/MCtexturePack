@@ -145,6 +145,26 @@ c = land((105, 170, 240, 255), (70, 135, 60, 255), (95, 165, 70, 255)); d = Imag
 E['smallxp'] = on(new(), big(tint(V('entity/experience_orb').crop((0, 0, 16, 16)), (150, 255, 40)), 16), 8, 8)
 E['steps'] = big(frame0(P('steps', 'block/ice')).convert('RGBA'))
 
+E['foespear'] = item('netherite_spear', RED)
+c = new((24, 44, 52, 255)); d = ImageDraw.Draw(c); d.polygon([(16, 3), (26, 22), (5, 22)], fill=(255, 70, 70, 255)); d.rectangle((5, 23, 26, 26), fill=(150, 30, 30, 255)); d.rectangle((15, 9, 16, 15), fill='white'); d.rectangle((15, 18, 16, 19), fill='white'); E['alarms'] = c
+c = new((95, 151, 67, 255)); d = ImageDraw.Draw(c)
+for x, y, r in ((9, 9, 5), (22, 14, 6), (11, 24, 4)): d.ellipse((x - r, y - r, x + r, y + r), fill=(60, 150, 255, 255), outline=(20, 60, 130, 255))
+E['swirls'] = c
+c = new((95, 151, 67, 255)); f = V('entity/player/wide/steve').crop((8, 8, 16, 16)); ImageDraw.Draw(c).rectangle((3, 3, 28, 28), fill='white'); E['glow'] = on(c, big(f, 18), 7, 7)
+c = land((105, 170, 240, 255), (70, 135, 60, 255), (95, 165, 70, 255)); d = ImageDraw.Draw(c); d.rectangle((1, 14, 30, 18), fill=(20, 30, 30, 255)); d.polygon([(10, 10), (22, 10), (16, 22)], fill=(64, 220, 255, 255), outline=(10, 30, 40, 255)); E['locator'] = c
+c = land((105, 170, 240, 255), (70, 135, 60, 255), (95, 165, 70, 255)); d = ImageDraw.Draw(c); d.rectangle((8, 5, 31, 27), fill=(60, 90, 110, 255))
+for y, w in ((8, 18), (13, 9), (18, 12), (23, 7)): d.rectangle((11, y, 11 + w, y + 1), fill='white')
+E['scoreboard'] = c
+E['fireworks'] = no(item('firework_rocket'))
+E['calm'] = big(tint(P('calm', 'block/grass_block_top'), (145, 189, 89)))
+E['grid'] = big(tint(Image.open(io.BytesIO(base64.b64decode(json.loads((D / 'data/grid.json').read_text())['@plain-dark/textures/block/grass_block_top.png'][4:]))).convert('RGBA'), (145, 189, 89)))
+E['redstone'] = big(P('redstone', 'block/dispenser_front'))
+E['climb'] = big(P('climb', 'block/ladder'))
+S = lambda part, style, p: Image.open(io.BytesIO(base64.b64decode(json.loads((D / f'data/{part}.json').read_text())[f'@{style}/textures/{p}.png'][4:]))).convert('RGBA')
+for k in ('slotnumbers', 'xpbar', 'foodicons', 'armoricons', 'tooltips', 'slotglow'):  # shown with their big picture, this is only a spare
+    E[k] = new()
+E['foodicons'] = on(new(), big(S('foodicons', 'burger', 'gui/sprites/hud/food_full'), 32)); E['armoricons'] = on(new(), big(S('armoricons', 'shield', 'gui/sprites/hud/armor_full'), 32)); E['tooltips'] = big(S('tooltips', 'gold', 'gui/sprites/tooltip/frame'))
+
 assert set(order) == set(E), set(order) ^ set(E)
 sheet = Image.new('RGBA', (32 * len(order), 32))
 for i, k in enumerate(order):

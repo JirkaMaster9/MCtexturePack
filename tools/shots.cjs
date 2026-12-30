@@ -4,15 +4,16 @@ const { chromium } = require('playwright'), { mkdirSync, writeFileSync, rmSync }
 const OUT = path.join(__dirname, '../docs/pics'), only = process.argv[2]?.split(',');
 const TIME = { slash: .2, crits: .42, critstyle: .42, boom: .5, explosions: .45, hitflash: .3, sky: 20, panorama: 2, confetti: 2.1, title: 31, particles: .2 };
 const WITH = { sky: ['clouds'], orbs: ['clouds'], title: ['panorama'], darkgui: ['widgets', 'panorama'], widgets: ['panorama', 'title'], seagrass: ['water'] };
-const PLACE = { crits: 'hit', critstyle: 'hit', slash: 'hit' }, SKIP = ['overlays', 'loading', 'glintcolor', 'season']; // the others are photos from the game or need none
+const PLACE = { crits: 'hit', critstyle: 'hit', slash: 'hit' }, SKIP = ['overlays', 'loading', 'glintcolor', 'season', 'crystalskin', 'living', 'xpbar', 'slotnumbers', 'grid']; // the others are photos from the game or need none
 // part of the picture to enlarge: left, top, width (0 to 1)
 const BAR = [.24, .5, .5], ZOOM = {
   hotbar: [.275, .71, .28], rgb: BAR, hearts: [.275, .71, .28], wither: BAR, lowstack: BAR, lowdur: BAR, cooldown: BAR, gapple: BAR, potions: BAR, attack: [.35, .35, .3], crosshair: [.4, .4, .2],
   count: [.28, .2, .5], eating: [.28, .2, .5], foebow: [.28, .15, .5], totemhand: [.35, .25, .45], blocking: [.25, .15, .5], hitflash: [.25, .12, .6], crits: [.2, .1, .6], critstyle: [.2, .1, .6], slash: [.2, .1, .6],
   pearlthrow: [.4, .1, .5], arrows: [.2, .1, .7], bow: [.5, .3, .5], mace: [.24, .2, .5], rocket: [.5, .3, .5], shieldcd: [0, .4, .6], shieldlow: [0, .4, .6], espplayers: [.15, .15, .65], espcrystals: [.15, .15, .65], espitems: [.1, .2, .65], mobwalls: [.15, .15, .65], loot: [.15, .3, .7],
+  maceskin: [.5, .3, .5], axeskin: [.45, .2, .45], gappleskin: [.45, .2, .45], tooltips: [.24, .35, .5], foodicons: [.5, .78, .22], armoricons: [.275, .78, .22], slotglow: [.27, .55, .4],
   weaponfx: [.35, .35, .65], shieldfx: [.25, .15, .5], armorfx: [.2, 0, .7], glintcolor: [.2, 0, .7], blacknetherite: [.2, 0, .7], confetti: [.1, 0, .8], containers: [.2, .08, .6], widgets: [.2, .2, .6], darkgui: [.2, .08, .6], swordskin: [.35, .35, .65], pearlskin: [.4, .1, .5], totemskin: [.5, .3, .5], neonarmor: [.2, 0, .7], boom: [.4, .05, .6] };
 // these show before and after, each a tall cut: left, top, width of the whole picture
-const HALF = { fire: [.25, 0, .5], smallshield: [0, 0, .5], smalltotem: [.5, 0, .5], smallitems: [.5, 0, .5], overlays: [0, 0, .5], explosions: [.5, 0, .5], glint: [.25, 0, .5], shadow: [.32, .3, .35], weather: [.45, 0, .5], clouds: [.1, 0, .5],
+const HALF = { calm: [.25, 0, .5], fire: [.25, 0, .5], smallshield: [0, 0, .5], smalltotem: [.5, 0, .5], smallitems: [.5, 0, .5], overlays: [0, 0, .5], explosions: [.5, 0, .5], glint: [.25, 0, .5], shadow: [.32, .3, .35], weather: [.45, 0, .5], clouds: [.1, 0, .5],
   nofog: [.25, 0, .5], spyglass: [.0, 0, .5], fullbright: [.1, 0, .5], ores: [.25, 0, .5], water: [.25, 0, .5], clearlava: [.25, 0, .5], leaves: [.25, 0, .5], lowgrass: [.25, 0, .5], glass: [.25, 0, .5], holes: [.25, 0, .5], portal: [.25, 0, .5],
   beams: [.25, 0, .5], seagrass: [.25, 0, .5], breaking: [.25, 0, .5], infested: [.25, 0, .5], traps: [.25, 0, .5], hazards: [.25, 0, .5], anchor: [.25, 0, .5], tnt: [.25, 0, .5], trapchest: [.25, 0, .5], darkblocks: [.25, 0, .5], thinweb: [.25, 0, .5], whitecrystal: [.25, 0, .5], crystals: [.25, 0, .5] };
 (async () => {

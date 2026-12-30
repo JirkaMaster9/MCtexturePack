@@ -3,7 +3,7 @@ import { build, zip, unzip } from './builder.js';
 import { SHOWS, STYLED } from './shows.js';
 const V = new URL(import.meta.url).search; // ?v=... from index.html, written by tools/stamp.mjs
 
-const BIG = new Set(['gui', 'look', 'hvh']), NOPIC = new Set(['sounds', 'crumbs', 'particles', 'blockparticles', 'hook', 'overlays', 'hitsound', 'ping', 'smallxp', 'elytrabright']);
+const BIG = new Set(['gui', 'look', 'hvh']), NOPIC = new Set(['sounds', 'crumbs', 'particles', 'blockparticles', 'hook', 'overlays', 'hitsound', 'ping', 'smallxp', 'elytrabright', 'foespear', 'alarms', 'fireworks']);
 
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -128,9 +128,9 @@ function toggleDrop(p) {
   closeDrop();
   if (!again) {
     const opts = settings(p), warning = CATS.find(c => c[0] === p.cat)[2], grid = opts.querySelector('.styles');
-    if (p.id === 'hitsound') {
-      const hear = el('button', { type: 'button', textContent: 'Listen' });
-      hear.onclick = async () => { try { await new Audio((await load('hitsound'))[`@${state.opt.hitsound.style}/sounds/pvp/hit.ogg`].replace('b64:', 'data:audio/ogg;base64,')).play(); } catch { hear.textContent = 'This browser cannot play it'; } };
+    for (const [name, file] of { hitsound: [['Listen', 'hit']], alarms: [['Totem', 'pop'], ['Shield', 'break'], ['Pearl', 'pearl']] }[p.id] || []) {
+      const hear = el('button', { type: 'button', textContent: '▶ ' + name });
+      hear.onclick = async () => { try { await new Audio((await load(p.id))[`@${state.opt[p.id].style}/sounds/pvp/${file}.ogg`].replace('b64:', 'data:audio/ogg;base64,')).play(); } catch { hear.textContent = 'This browser cannot play it'; } };
       opts.append(hear);
     }
     const about = el('div', { className: 'about' }, el('h3', { textContent: p.name }), el('p', { textContent: p.text }),
