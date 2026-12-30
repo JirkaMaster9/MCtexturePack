@@ -1,0 +1,1 @@
+{"@patch":[["shaders/core/lightmap.fsh","    fragColor = vec4(color, 1.0);","    // PvP pack: lift every light level, keep the Darkness effect\n    color = max(color, vec3(0.82) - vec3(lightmapInfo.DarknessScale));\n    fragColor = vec4(color, 1.0);"]]}
