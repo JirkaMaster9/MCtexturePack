@@ -40,7 +40,7 @@ export const PARTS = [
   { id: 'hook', cat: 'view', name: 'Hidden fishing hook', text: 'The bobber does not block your view when you rod someone.' },
   { id: 'shadow', cat: 'view', name: 'No entity shadows', text: 'Removes the round shadow under players and mobs.' },
   { id: 'weather', cat: 'view', name: 'Thin rain and small sun', text: 'Rain and snow are barely visible and the sun is smaller.' },
-  { id: 'nofog', cat: 'view', name: 'No fog', text: 'Removes distance, water and Nether fog. Blindness and Darkness still work.', note: 'Sodium draws the terrain with its own fog, so there this mainly affects players and mobs.', ban: true },
+  { id: 'nofog', cat: 'view', name: 'No fog', text: 'Removes distance, water and Nether fog. Blindness and Darkness still work.', note: 'Sodium draws the terrain with its own fog and shows a warning about this part, so there it mainly affects players and mobs.', ban: true },
   { id: 'fullbright', cat: 'view', name: 'Fullbright', text: 'Bright caves and nights.', ban: true },
 
   { id: 'traps', cat: 'world', name: 'Trap finder', text: 'White frame around cobwebs, red tripwire and red pressure plates.' },
