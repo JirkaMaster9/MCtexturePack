@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws docs/icons.png (one 32x32 picture per part, in the order of parts.js) and docs/ground.png.
+"""Draws docs/icons.png (one 32x32 picture per part outside Cosmetic and HvH, in the order of parts.js) and docs/ground.png.
 usage: build_icons.py VANILLA_1.21.11_JAR"""
 import base64, io, json, math, random, re, sys, zipfile
 from pathlib import Path
@@ -8,7 +8,7 @@ D = Path(__file__).parent.parent / 'docs'
 jar = zipfile.ZipFile(sys.argv[1])
 V = lambda p: Image.open(io.BytesIO(jar.read(f'assets/minecraft/textures/{p}.png'))).convert('RGBA')
 P = lambda part, p: Image.open(io.BytesIO(base64.b64decode(json.loads((D / f'data/{part}.json').read_text())[f'textures/{p}.png'][4:]))).convert('RGBA')
-order = re.findall(r"\{ id: '(\w+)', cat:", (D / 'parts.js').read_text())
+order = [i for i, cat in re.findall(r"\{ id: '(\w+)', cat: '(\w+)'", (D / 'parts.js').read_text()) if cat not in ('look', 'hvh')]  # those show their big picture
 E = {}
 
 
@@ -110,21 +110,11 @@ c = land((105, 170, 240, 255), (70, 135, 60, 255), (95, 165, 70, 255)); E['conta
 c = new((24, 44, 52, 255)); b = P('widgets', 'gui/sprites/widget/button'); h = P('widgets', 'gui/sprites/widget/button_highlighted')
 for y, k in ((2, b), (17, h)): on(c, k.crop((0, 0, 14, 20)).resize((14, 13), 0), 2, y); on(c, k.crop((186, 0, 200, 20)).resize((14, 13), 0), 16, y)
 E['widgets'] = c
-c = new((8, 14, 32, 255)); d = ImageDraw.Draw(c)
-for x in range(32):
-    t = 7 + round(3 * math.sin(x * .35)); [c.putpixel((x, t + k), (30 + 8 * k, 220 - 14 * k, 180, 255)) for k in range(9) if (x * 7 + k) % 5]
-on(c, land((0, 0, 0, 0), (10, 40, 50, 255), (4, 16, 22, 255))); d.rectangle((24, 2, 28, 6), fill=(215, 235, 255, 255)); E['panorama'] = c
-c = c.point(lambda v: v * 2 // 3); c.putalpha(255); d = ImageDraw.Draw(c); d.rectangle((3, 19, 28, 24), outline=(64, 220, 255, 255)); d.rectangle((5, 21, 19, 22), fill=(64, 220, 255, 255)); E['loading'] = c
-t = P('title', 'gui/title/edition'); t = t.crop(t.getbbox());
-c = new((8, 14, 32, 255)); cut = t.width * 57 // 100; t1 = t.crop((0, 0, cut, t.height)); t2 = t.crop((cut, 0, t.width, t.height))
-for y, u in ((5, t1), (18, t2)): u = u.crop(u.getbbox()); u = u.resize((30, max(6, min(11, round(u.height * 30 / u.width)))), 0); on(c, u, 1, y)
-E['title'] = c
 
 E['blocking'] = on(new(), shield((56, 224, 106, 255)), 8, 1)
 E['eating'] = item('golden_apple', (255, 48, 48)); ImageDraw.Draw(E['eating']).ellipse((21, 6, 33, 18), fill=(0, 0, 0, 0))
 c = item('splash_potion'); E['potions'] = on(big(tint(P('potions', 'item/pvp_fill_splash_potion'), (248, 36, 35))), c)
 c = land((105, 170, 240, 255), (70, 135, 60, 255), (95, 165, 70, 255)); d = ImageDraw.Draw(c); d.ellipse((3, 3, 28, 28), outline=(230, 170, 70, 255), width=2); d.line((15, 12, 15, 19), fill='white'); d.line((12, 15, 19, 15), fill='white'); E['spyglass'] = c
-c = big(V('block/stone_bricks')).point(lambda v: v * 2 // 3); c.putalpha(255); f = V('entity/creeper/creeper').crop((8, 8, 16, 16)); ImageDraw.Draw(c).rectangle((6, 6, 25, 25), fill=(170, 255, 140, 255)); E['mobwalls'] = on(c, big(f, 16), 8, 8)
 l = big(frame0(V('block/lava_still'))); l.putalpha(110); E['clearlava'] = on(big(V('block/diamond_block')), l)
 E['leaves'] = big(tint(P('leaves', 'block/oak_leaves'), (119, 200, 60)))
 c = new((105, 170, 240, 255)); ImageDraw.Draw(c).rectangle((0, 27, 31, 31), fill=(80, 140, 55, 255)); E['lowgrass'] = on(c, big(tint(P('lowgrass', 'block/short_grass'), (145, 215, 89))).crop((0, 20, 32, 32)), 0, 16)

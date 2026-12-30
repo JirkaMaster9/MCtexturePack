@@ -334,7 +334,20 @@ void main() {
         else:
             d.line((c - q, c, c + q, c), fill='white', width=2)
             d.line((c, c - q, c, c + q), fill='white', width=2)
+        for x, y in ((0, 0), (15, 0), (0, 15), (15, 15)):  # marks the corners for the shader below
+            im.putpixel((x, y), (17, 99, 77, 2))
         put('confetti', f'textures/particle/glitter_{i}.png', png(im))
+    # the game fixes the particle size in code, so the shader moves the four corners outwards
+    patch('confetti', 'shaders/core/particle.vsh',
+          ('uniform sampler2D Sampler2;', 'uniform sampler2D Sampler0;\nuniform sampler2D Sampler2;'),
+          ('    gl_Position = ProjMat * ModelViewMat * vec4(Position, 1.0);',
+           '    // PvP pack: bigger totem pop\n'
+           '    vec4 eye = ModelViewMat * vec4(Position, 1.0);\n'
+           '    int id = gl_VertexID % 4;\n'
+           '    vec2 way = vec2(id < 2 ? 1.0 : -1.0, id == 1 || id == 2 ? 1.0 : -1.0);\n'
+           '    vec4 mark = texelFetch(Sampler0, ivec2(round(UV0 * vec2(textureSize(Sampler0, 0)))) - ivec2(way.x > 0.0, way.y < 0.0), 0);\n'
+           '    if (ivec4(round(mark * 255.0)) == ivec4(17, 99, 77, 2)) eye.xy += way * 0.22;\n'
+           '    gl_Position = ProjMat * eye;'))
 
     # ---- decor: our own dark style ------------------------------------------------------
     def curve(points):

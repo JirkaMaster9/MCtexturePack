@@ -1,14 +1,17 @@
 import { CATS, PARTS, PRESETS } from './parts.js';
 import { build, zip, unzip } from './builder.js';
+import { SHOWS, STYLED } from './shows.js';
+
+const BIG = new Set(['look', 'hvh']), NOPIC = new Set(['sounds', 'crumbs', 'particles', 'blockparticles', 'hook', 'overlays']);
 
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const byId = Object.fromEntries(PARTS.map(p => [p.id, p]));
-const SCENES = [['fight', 'Fight'], ['blocking', 'Enemy blocks'], ['eating', 'Enemy eats'], ['shield', 'Shield disabled'], ['low', 'Almost dead'], ['blocks', 'Blocks'], ['night', 'Night'], ['inventory', 'Inventory']];
+const SCENES = [['fight', 'Fight'], ['blocking', 'Enemy blocks'], ['eating', 'Enemy eats'], ['shield', 'Shield disabled'], ['low', 'Almost dead'], ['blocks', 'Blocks'], ['walls', 'Behind a wall'], ['night', 'Night'], ['look', 'Sky'], ['gear', 'Gear'], ['menu', 'Title screen'], ['inventory', 'Inventory']];
 const HEX = /^#[0-9a-f]{6}$/i;
 
 const state = { ids: new Set(PRESETS[0].ids), opt: {}, scene: 'fight', name: 'Edge PvP', accent: '#40dcff' };
-for (const p of PARTS) state.opt[p.id] = { color: p.color, ...(p.range && { [p.range[0]]: p.range[1] }), ...(p.select && { [p.select[0]]: p.select[1] }) };
+for (const p of PARTS) state.opt[p.id] = { color: p.color, ...(p.range && { [p.range[0]]: p.range[1] }), ...(p.select && { [p.select[0]]: p.select[1] }), ...(p.select2 && { [p.select2[0]]: p.select2[1] }) };
 let own = null;
 
 // ---- saved setups: the same text goes in localStorage and in shared links ----
@@ -17,7 +20,7 @@ function pack() {
   for (const p of PARTS) {
     const now = state.opt[p.id], d = {};
     if (p.color && now.color !== p.color) d.color = now.color;
-    for (const x of [p.range, p.select]) if (x && now[x[0]] !== x[1]) d[x[0]] = now[x[0]];
+    for (const x of [p.range, p.select, p.select2]) if (x && now[x[0]] !== x[1]) d[x[0]] = now[x[0]];
     if (Object.keys(d).length) o[p.id] = d;
   }
   return JSON.stringify({ p: [...state.ids], o, n: state.name, a: state.accent });
@@ -30,7 +33,7 @@ function unpack(text) {
     const d = s.o?.[p.id] || {}, now = state.opt[p.id];
     if (p.color) now.color = HEX.test(d.color) ? d.color : p.color;
     if (p.range) { const v = Number(d[p.range[0]]); now[p.range[0]] = v >= p.range[2] && v <= p.range[3] ? v : p.range[1]; }
-    if (p.select) now[p.select[0]] = Object.hasOwn(p.select[2], d[p.select[0]] ?? '') ? d[p.select[0]] : p.select[1];
+    for (const x of [p.select, p.select2]) if (x) now[x[0]] = Object.hasOwn(x[2], d[x[0]] ?? '') ? d[x[0]] : x[1];
   }
   if (typeof s.n === 'string') state.name = s.n.slice(0, 40);
   if (HEX.test(s.a)) state.accent = s.a;
@@ -42,14 +45,10 @@ try {
 } catch { /* a broken link or blocked storage starts with the default setup */ }
 
 // ---- page ----
-// the situation that shows a part best; null: only seen in the game
-const SHOWS = { shieldcd: 'shield', cooldown: 'shield', shieldlow: 'low', lowdur: 'low', lowstack: 'low', fire: 'low', containers: 'inventory', widgets: 'inventory',
-  blocking: 'blocking', eating: 'eating', count: 'eating', hitflash: 'hit', crits: 'fight', attack: 'fight', explosions: 'fight', crystals: 'walls', mobwalls: 'walls', fullbright: 'night', glint: 'blocking',
-  nofog: 'fog', spyglass: 'scope', smalltotem: 'totem', bow: 'bow', mace: 'mace', arrows: 'arrows', wither: 'wither', traps: 'blocks', anchor: 'blocks', hazards: 'blocks', ores: 'blocks', water: 'blocks',
-  clearlava: 'blocks', leaves: 'blocks', lowgrass: 'blocks', glass: 'blocks', holes: 'blocks', tnt: 'blocks', portal: 'blocks', beams: 'blocks',
-  foebow: 'foebow', totemhand: 'foetotem', pearlthrow: 'pearl', loot: 'loot', rocket: 'rocket', trapchest: 'blocks', infested: 'blocks', seagrass: 'blocks', breaking: 'blocks',
-  clouds: null, sounds: null, crumbs: null, particles: null, blockparticles: null, hook: null, panorama: null, loading: null, title: null };
-const pic = p => { const i = el('i', { className: 'pic' }); i.style.backgroundPositionX = `${PARTS.indexOf(p) / (PARTS.length - 1) * 100}%`; return i; };
+const picture = p => `pics/${p.id}${STYLED.has(p.id) ? '-' + state.opt[p.id].style : ''}.webp`;
+const shot = (p, lazy) => el('img', { ...(lazy && { loading: 'lazy' }), alt: '', width: 640, height: 360, src: picture(p) });
+const ICONS = PARTS.filter(p => !BIG.has(p.cat)); // the others show their picture on the tile
+const pic = p => { const i = el('i', { className: 'pic' }); i.style.backgroundPositionX = `${ICONS.indexOf(p) / (ICONS.length - 1) * 100}%`; return i; };
 
 function settings(p) {
   const opts = el('div', { className: 'opts' }), o = state.opt[p.id], use = () => { state.ids.add(p.id); changed(); };
@@ -63,8 +62,8 @@ function settings(p) {
     i.oninput = () => { o[k] = +i.value; t.textContent = `${a} ${o[k]}${b}`; use(); };
     opts.append(el('label', {}, t, i));
   }
-  if (p.select) {
-    const [k, , list] = p.select, i = el('select', { id: 's-' + p.id, ariaLabel: p.name });
+  for (const x of [p.select, p.select2]) if (x) {
+    const [k, , list] = x, i = el('select', { id: 's-' + p.id + (x === p.select2 ? '2' : ''), ariaLabel: p.name });
     for (const [v, t] of Object.entries(list)) i.append(el('option', { value: v, textContent: t }));
     i.value = o[k];
     i.onchange = () => { o[k] = i.value; use(); };
@@ -78,10 +77,11 @@ function openInfo(p) {
   yes.onclick = () => { state.ids.has(p.id) ? state.ids.delete(p.id) : state.ids.add(p.id); changed(); $('info').close(); };
   close.onclick = () => $('info').close();
   const opts = settings(p);
-  opts.addEventListener('input', () => setTimeout(label));
+  opts.addEventListener('input', () => setTimeout(() => { label(); const i = $('info').querySelector('.shot img'); if (i && STYLED.has(p.id)) i.src = picture(p); }));
   label();
-  $('info').replaceChildren(el('div', { className: 'infohead' }, pic(p), el('h2', { textContent: p.name })), el('p', { textContent: p.text }),
-    ...(p.note ? [el('p', { className: 'small', textContent: p.note })] : []), ...(opts.children.length ? [opts] : []), el('div', { className: 'btns' }, yes, close));
+  const warning = CATS.find(c => c[0] === p.cat)[2];
+  $('info').replaceChildren(NOPIC.has(p.id) ? el('div', { className: 'shot' }, pic(p)) : el('div', { className: 'shot' }, shot(p)), el('h2', { textContent: p.name }), el('p', { textContent: p.text }),
+    ...(p.note ? [el('p', { className: 'small', textContent: p.note })] : []), ...(warning ? [el('p', { className: 'warn', textContent: warning })] : []), ...(opts.children.length ? [opts] : []), el('div', { className: 'btns' }, yes, close));
   $('info').showModal();
 }
 $('info').onclick = e => { if (e.target === $('info')) $('info').close(); };
@@ -98,16 +98,16 @@ function tile(p) {
   box.onfocus = () => look(p);
   const more = el('button', { type: 'button', className: 'more', id: 'more-' + p.id, textContent: p.color || p.range || p.select ? 'Settings' : 'Info', ariaLabel: `${p.color || p.range || p.select ? 'Settings' : 'Info'} for ${p.name}` });
   more.onclick = () => openInfo(p);
-  const t = el('div', { className: 'tile', id: 'card-' + p.id }, el('label', {}, box, pic(p), el('span', { textContent: p.name })), more);
+  const big = BIG.has(p.cat), t = el('div', { className: big ? 'tile big' : 'tile', id: 'card-' + p.id }, el('label', {}, box, big ? shot(p, true) : pic(p), el('span', { textContent: p.name })), more);
   t.onpointerenter = e => { if (e.pointerType === 'mouse') look(p); };
   t.onpointerleave = e => { if (e.pointerType === 'mouse') look(null); };
   return t;
 }
-for (const [id, name] of CATS) {
+for (const [id, name, warning] of CATS) {
   const mine = PARTS.filter(p => p.cat === id), all = el('button', { type: 'button', id: 'all-' + id });
   all.onclick = () => { const off = mine.every(p => state.ids.has(p.id)); mine.forEach(p => off ? state.ids.delete(p.id) : state.ids.add(p.id)); changed(); };
   const d = el('details', { className: 'cat', id: 'cat-' + id, open: id === CATS[0][0] },
-    el('summary', {}, el('h2', { textContent: name }), el('span', { id: 'n-' + id })), el('div', { className: 'inside' }, el('div', { className: 'tiles' }, ...mine.map(tile)), all));
+    el('summary', {}, el('h2', { textContent: name }), el('span', { id: 'n-' + id })), el('div', { className: 'inside' }, ...(warning ? [el('p', { className: 'warn', textContent: warning })] : []), el('div', { className: BIG.has(id) ? 'tiles wide' : 'tiles' }, ...mine.map(tile)), all));
   $('parts').append(d);
 }
 for (const p of PRESETS) {
@@ -143,7 +143,7 @@ const load = (() => {
 
 let vanilla = false, busy = false;
 // the 3D part loads after the page, so picking parts never waits for it
-const stage = import('./preview.js').then(async m => { await m.start($('view'), load); return m; });
+const stage = import('./preview.js').then(async m => { await m.start($('view'), load, recolor); return m; });
 stage.catch(e => { console.warn(e); $('view').classList.add('off'); });
 const show = () => stage.then(m => m.draw(vanilla ? new Set() : hover ? new Set([...state.ids, hover.id]) : state.ids, state.opt, hover && SHOWS[hover.id] || state.scene, state.accent, load).catch(e => say(e.message, true)), () => {});
 $('big').onclick = () => { $('bigbox').prepend($('stage')); $('bigbox').showModal(); };
@@ -155,6 +155,7 @@ function sync() {
     const on = state.ids.has(p.id);
     $('p-' + p.id).checked = on;
     $('card-' + p.id).classList.toggle('on', on);
+    if (STYLED.has(p.id)) { const i = $('card-' + p.id).querySelector('img'), src = picture(p); if (i.getAttribute('src') !== src) i.src = src; }
   }
   for (const [id] of CATS) {
     const mine = PARTS.filter(p => p.cat === id), n = mine.filter(p => state.ids.has(p.id)).length;

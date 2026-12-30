@@ -1,13 +1,16 @@
 // Live 3D preview: a small Minecraft scene that uses the real textures and models of the chosen parts.
 import * as T from './lib/three.module.min.js';
-import { CROSS } from './builder.js';
+import { CROSS, FILES, RECOLOR, FX } from './builder.js';
 
 T.ColorManagement.enabled = false;
 const W = 426, H = 240, RAD = Math.PI / 180;
 // parts whose files can be seen in the preview
 const SEEN = ['crits', 'bow', 'arrows', 'crystals', 'mace', 'wither', 'attack', 'fire', 'smallitems', 'smallshield', 'smalltotem', 'explosions', 'glint',
   'shadow', 'weather', 'spyglass', 'traps', 'anchor', 'hazards', 'ores', 'water', 'portal', 'beams', 'leaves', 'lowgrass', 'glass', 'holes', 'tnt',
-  'potions', 'hotbar', 'containers', 'totemhand', 'pearlthrow', 'rocket', 'trapchest', 'infested', 'seagrass', 'breaking'];
+  'potions', 'hotbar', 'containers', 'totemhand', 'pearlthrow', 'rocket', 'trapchest', 'infested', 'seagrass', 'breaking',
+  'sky', 'blacknetherite', 'weaponfx', 'shieldfx', 'hearts', 'firecolor', 'critstyle', 'slash', 'boom', 'confetti', 'rgb', 'shiny', 'orbs', 'whitecrystal', 'darkblocks', 'darkgui', 'title', 'widgets', 'panorama']
+  .sort((a, b) => FILES.indexOf(b) - FILES.indexOf(a)); // the last file wins, like in the pack
+const PLAIN = new Set(['block/stone', 'block/dirt', 'block/grass_block_top', 'block/grass_block_side', 'block/pvp_infested_stone', 'block/short_grass']);
 
 const ARENA = { at: [0, 1.15, 0], r: 3.6, yaw: 12, pitch: 5 }, BLOCKS = { at: [40.5, .4, -1], r: 7.6, yaw: 0, pitch: 24 };
 const VIEWS = {
@@ -19,12 +22,19 @@ const VIEWS = {
   low: { ...ARENA, held: 'mace', armor: true, life: 2, few: true, low: true, fire: true },
   blocks: { ...BLOCKS, life: 10, bare: true },
   night: { ...ARENA, held: 'ender_pearl', n: 14, armor: true, life: 9, night: true, yaw: -28, pitch: 10, r: 5 },
-  walls: { ...ARENA, held: 'ender_pearl', n: 14, armor: true, life: 9, yaw: -28, pitch: 10, r: 5 },
+  walls: { ...ARENA, held: 'ender_pearl', n: 14, armor: true, life: 9, at: [-3.6, 1.1, -4], r: 6, yaw: 6, pitch: 9 },
+  ...Object.fromEntries(Object.entries({
+    ore: [40.5, 1.5, -4, 4.4, 0, 8], infested: [43.5, 1.5, -4, 2.8, -12, 10], crack: [41.5, 1.5, -4, 2.6, 10, 8], web: [41.5, .5, -1.5, 2.7, 10, 18], anchor: [39.5, .5, -1.5, 2.3, 22, 22],
+    safe: [37, .5, -1.5, 2.8, 14, 24], tnt: [38.5, .5, -1.5, 2.3, 20, 20], glass: [44, .5, -1.5, 2.8, -10, 14], chest: [45.5, .4, -1.5, 2.3, -22, 22], lava: [37.5, -1, 1.5, 4, 0, 48], water: [43.5, -1, 1.5, 4, 0, 48],
+    grass: [40.5, .3, 4.5, 3, 0, 14], leaves: [47.5, 2.6, -3.5, 5, -12, 5], portal: [33, 2.3, -4.5, 4.6, 12, 4], beam: [41.5, 4, -8.5, 7.5, 0, 3], shiny: [34, .9, -.2, 3.2, 24, 18], aim: [40.5, .5, -1.5, 2.6, 24, 24],
+  }).map(([k, [x, y, z, r, yaw, pitch]]) => [k, { at: [x, y, z], r, yaw, pitch, life: 10, bare: true }])),
+  crystal: { ...ARENA, at: [3.5, 1.7, -3.5], r: 3.4, yaw: 14, pitch: 6, held: 'netherite_sword', armor: true, life: 9 },
+  pop: { ...ARENA, held: 'netherite_sword', armor: true, life: 9, pop: true },
   fog: { ...BLOCKS, life: 9, fog: true, bare: true },
   scope: { ...ARENA, held: 'ender_pearl', n: 14, armor: true, life: 9, scope: true },
   totem: { ...ARENA, held: 'netherite_sword', armor: true, life: 3, hand: 'totem_of_undying' },
   bow: { ...ARENA, held: 'netherite_sword', armor: true, life: 9, hand: 'bow' },
-  mace: { ...ARENA, held: 'netherite_sword', armor: true, life: 9, hand: 'mace' },
+  mace: { ...ARENA, held: 'mace', armor: true, life: 9, hand: 'mace' },
   arrows: { ...ARENA, held: 'netherite_sword', armor: true, life: 9, arrows: true },
   wither: { ...ARENA, held: 'netherite_sword', armor: true, life: 7, withered: true },
   foetotem: { ...ARENA, held: 'netherite_sword', armor: true, life: 9, off: 'totem_of_undying' },
@@ -32,10 +42,13 @@ const VIEWS = {
   pearl: { ...ARENA, held: 'netherite_sword', armor: true, life: 9, pearl: true },
   loot: { ...ARENA, held: 'netherite_sword', armor: true, life: 9, loot: true, pitch: 14 },
   rocket: { ...ARENA, held: 'mace', armor: true, life: 9, hand: 'firework_rocket' },
+  gear: { ...ARENA, held: 'netherite_sword', armor: true, life: 9, r: 2.7, yaw: 24 },
+  look: { ...ARENA, at: [0, 2.7, 0], r: 4.6, pitch: -9, yaw: -10, held: 'netherite_sword', armor: true, life: 9 },
+  menu: { ...ARENA, menu: true },
   inventory: { ...ARENA, held: 'ender_pearl', n: 14, armor: true, life: 9, inventory: true },
 };
 
-let base, data = {}, on = new Set(), opt, accent = '#40dcff', view = VIEWS.fight;
+let base, fxCode, menus, recolor, data = {}, on = new Set(), opt, accent = '#40dcff', view = VIEWS.fight;
 
 // ---- textures ----
 const source = path => { for (const p in data) if (data[p][path]) return data[p][path]; return base[path]; };
@@ -63,11 +76,26 @@ function mat(path, o = {}) {
   if (!mats.has(key)) {
     const m = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide, alphaTest: o.clear || o.add ? .01 : .1, transparent: !!(o.clear || o.add), depthWrite: !(o.clear || o.add) });
     if (o.add) m.blending = T.AdditiveBlending;
-    m.userData = { path, o };
+    if (o.fx) effect(m, o.fx);
+    m.userData = { path, o }; if (o.scroll) m.userData.o = { ...o, mat: m };
     mats.set(key, m);
   }
   return mats.get(key);
 }
+
+// ---- the same effects as in the game's shaders ----
+const clock = { value: 0 }, FXPART = { armor: 'armorfx', item: 'weaponfx', shield: 'shieldfx' }, MARKED = { armor: [0, 2], item: [.98, .9885], shield: [.9725, .9805] };
+const modes = { armor: { value: -1 }, item: { value: -1 }, shield: { value: -1 } };
+function effect(m, kind) {
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, { fxMode: modes[kind], fxTime: clock });
+    sh.fragmentShader = 'uniform int fxMode; uniform float fxTime;\n' + fxCode + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      if (fxMode >= 0 && sampledDiffuseColor.a >= ${MARKED[kind][0].toFixed(4)} && sampledDiffuseColor.a <= ${MARKED[kind][1].toFixed(4)}) { diffuseColor.rgb = pvpFx(fxMode, sampledDiffuseColor.rgb, gl_FragCoord.xy / 700.0, fxTime); diffuseColor.a = 1.0; }`);
+  };
+  m.customProgramCacheKey = () => kind;
+  return m;
+}
+const plainGlsl = s => s.replace(/#version.*\n/, '').replace(/#moj_import.*\n/g, '');
 
 // ---- shapes ----
 const SHADE = { up: 1, down: .5, z: .82, x: .64 };
@@ -159,13 +187,13 @@ function numberMesh(n) {
 const itemMat = new Map();
 function itemMesh(name, tint, n) {
   const c = sprite(name, tint), g = new T.Group();
-  if (!itemMat.has(c)) itemMat.set(c, new T.MeshBasicMaterial({ map: texture(c), vertexColors: true, side: T.DoubleSide, alphaTest: .1 }));
+  if (!itemMat.has(c)) itemMat.set(c, effect(new T.MeshBasicMaterial({ map: texture(c), vertexColors: true, side: T.DoubleSide, alphaTest: .1 }), 'item'));
   g.add(new T.Mesh(extrude(c), itemMat.get(c)));
   if (n && on.has('count')) g.add(numberMesh(n));
   return g;
 }
 function shieldMesh(film) {
-  const g = new T.Group(), flip = new T.Group(), m = mat('entity/shield_base_nopattern', { hand: 1 });
+  const g = new T.Group(), flip = new T.Group(), m = mat('entity/shield_base_nopattern', { hand: 1, fx: 'shield' });
   flip.add(box(m, [0, 0], [-6, -11, -2], [12, 22, 1]), box(m, [26, 0], [-1, -3, -1], [2, 6, 6]));
   flip.scale.set(1, -1, -1);
   g.add(flip);
@@ -196,10 +224,11 @@ const KINDS = {
   grass: ['block/grass_block_top', 'block/grass_block_side', 'block/dirt'], tnt: ['block/tnt_top', 'block/tnt_side', 'block/tnt_bottom'],
   anchor: ['block/respawn_anchor_top', 'block/respawn_anchor_side3', 'block/respawn_anchor_bottom'], log: ['block/oak_log_top', 'block/oak_log', 'block/oak_log_top'],
   leaves: 'block/oak_leaves', glass: 'block/glass', stained: 'block/red_stained_glass', water: 'block/water_still', lava: 'block/lava_still',
-  infested: 'block/pvp_infested_stone', weed: 'block/seagrass', tuft: 'block/short_grass', cobweb: 'block/cobweb', berries: 'block/sweet_berry_bush_stage3',
+  goldb: 'block/gold_block', emeraldb: 'block/emerald_block', netherb: 'block/netherite_block', infested: 'block/pvp_infested_stone', weed: 'block/seagrass', tuft: 'block/short_grass', cobweb: 'block/cobweb', berries: 'block/sweet_berry_bush_stage3',
 };
 const LOOK = {
   'block/grass_block_top': { color: '#91bd59' }, 'block/short_grass': { color: '#91bd59' }, 'block/oak_leaves': { color: '#77ab2f' }, 'block/glass': { clear: 1 }, 'block/red_stained_glass': { clear: 1 },
+  'block/diamond_block': { frames: 1 }, 'block/gold_block': { frames: 1 }, 'block/emerald_block': { frames: 1 }, 'block/netherite_block': { frames: 1 },
   'block/water_still': { clear: 1, color: '#3f76e4', frames: 1 }, 'block/lava_still': { glow: 1, frames: 1, lava: 1 }, 'block/nether_portal': { clear: 1, glow: 1, frames: 1 }, 'block/respawn_anchor_top': { frames: 1 },
 };
 const OPEN = new Set(['leaves', 'glass', 'stained', 'water', 'lava', 'tuft', 'cobweb', 'berries']), CROSSED = new Set(['tuft', 'cobweb', 'berries']);
@@ -221,8 +250,8 @@ function layout() {
   fill('stone', 36, 0, -5, 44, 1, -5); ['diamond', 'gold', 'iron', 'emerald', 'redstone'].forEach((k, i) => put(k, 36 + i * 2, 1, -5));
   tree(47, -4);
   fill('obsidian', 31, 0, -5, 34, 4, -5); fill('air', 32, 1, -5, 33, 3, -5);
-  for (const x of [39, 40, 41]) for (const z of [0, 1, 2]) put('tuft', x, 0, z);
-  put('beacon', 41, 0, -9); put('infested', 43, 0, -5); put('infested', 38, 0, -5);
+  for (const x of [39, 40, 41]) for (const z of [3, 4, 5]) put('tuft', x, 0, z);
+  put('beacon', 41, 0, -9); put('gem', 33, 0, -1); put('goldb', 34, 0, -1); put('emeraldb', 33, 1, -1); put('netherb', 34, 1, -1); put('infested', 43, 1, -5); put('infested', 37, 1, -5);
 }
 function tree(x, z) { fill('leaves', x - 1, 2, z - 1, x + 1, 3, z + 1); put('leaves', x, 4, z); fill('log', x, 0, z, x, 2, z); }
 
@@ -232,12 +261,13 @@ const DIRS = [
   [[1, 0, 0], 1, 'x', [[1, 1, 1], [1, 1, 0], [1, 0, 0], [1, 0, 1]]], [[-1, 0, 0], 1, 'x', [[0, 1, 0], [0, 1, 1], [0, 0, 1], [0, 0, 0]]],
 ];
 const UV = [[0, 0], [1, 0], [1, 1], [0, 1]];
-const sides = []; // arena, blocks on show
+const ores = [], sides = []; // arena, blocks on show
 function buildWorld(scene) {
   layout();
   for (const left of [true, false]) half(scene, left);
 }
 function half(scene, left) {
+  const whole = new Map(), toFull = path => { if (!whole.has(path)) whole.set(path, new Mesher()); return whole.get(path); };
   const parts = new Map(), side = new T.Group(), to = path => { if (!parts.has(path)) parts.set(path, new Mesher()); return parts.get(path); };
   for (const [key, k] of blocks) {
     const [x, y, z] = key.split(',').map(Number), t = KINDS[k];
@@ -246,6 +276,7 @@ function half(scene, left) {
       for (const [a, b] of [[0, 1], [1, 0]]) to(t).quad([[x, y + 1, z + a], [x + 1, y + 1, z + b], [x + 1, y, z + b], [x, y, z + a]], UV, 1);
       continue;
     }
+    if (/^(diamond|gold|iron|emerald|redstone)$/.test(k)) for (const [, , shade, corners] of DIRS) toFull(t).quad(corners.map(c => [x + c[0], y + c[1], z + c[2]]), UV, SHADE[shade]);
     const wet = (k === 'water' || k === 'lava') && blocks.get([x, y + 1, z].join()) !== k;
     for (const [d, face, shade, corners] of DIRS) {
       const next = blocks.get([x + d[0], y + d[1], z + d[2]].join());
@@ -254,6 +285,7 @@ function half(scene, left) {
     }
   }
   for (const [path, m] of parts) { const mesh = new T.Mesh(m.done(), mat(path, LOOK[path])); mesh.renderOrder = path === 'block/water_still' ? 2 : 0; side.add(mesh); }
+  for (const [path, m] of whole) { const mesh = new T.Mesh(m.done(), mat(path, { glow: 1 })); ores.push(mesh); side.add(mesh); }
   scene.add(side); sides.push(side);
   if (left) return;
   const portal = new Mesher();
@@ -263,14 +295,20 @@ function half(scene, left) {
   for (const [x, z] of [[42, 0], [44, 1], [43, 2]]) for (const [a, b] of [[0, 1], [1, 0]]) weed.quad([[x, -1, z + a], [x + 1, -1, z + b], [x + 1, -2, z + b], [x, -2, z + a]], UV, 1);
   side.add(new T.Mesh(weed.done(), mat('block/seagrass', { frames: 1 })));
   // cracks on one stone, multiplied with the block like in the game
-  const crack = new Mesher(); crack.quad([[41, 1, -3.99], [42, 1, -3.99], [42, 0, -3.99], [41, 0, -3.99]], UV, 1);
+  const crack = new Mesher(); crack.quad([[41, 2, -3.99], [42, 2, -3.99], [42, 1, -3.99], [41, 1, -3.99]], UV, 1);
   const cm = mat('block/destroy_stage_8', { crack: 1 });
   cm.blending = T.CustomBlending; cm.blendSrc = T.DstColorFactor; cm.blendDst = T.SrcColorFactor; cm.transparent = true; cm.depthWrite = false;
   side.add(new T.Mesh(crack.done(), cm));
+  const web = new Mesher(); for (const [, , shade, corners] of DIRS) web.quad(corners.map(c => [41 + c[0], c[1], -2 + c[2]]), UV, shade && 1);
+  side.add(new T.Mesh(web.done(), mat('block/pvp_cobweb_frame', {})));
   // trapped chest, its texture is stored upside down
   const ch = new T.Group(), wood = mat('entity/chest/trapped', { hand: 1 });
   ch.add(box(wood, [0, 19], [1, 0, 1], [14, 10, 14]), box(wood, [0, 0], [1, 9.01, 1], [14, 5, 14]), box(wood, [0, 0], [7, 7, 15], [2, 4, 1]));
   ch.scale.setScalar(1 / 16); ch.position.set(45, 0, -2); side.add(ch);
+  // the frame around the block you look at
+  const frame3 = new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(1.01, 1.01, 1.01)), new T.LineBasicMaterial({ color: '#000' }));
+  frame3.position.set(40.5, .5, -1.5); side.add(frame3); aimed = [frame3];
+  for (const g of [.004, -.004, .008]) { const b = frame3.clone(); b.scale.setScalar(1 + g); side.add(b); aimed.push(b); }
   // beacon beam: the texture repeats upwards
   const beam = new Mesher();
   for (const [a, b] of [[[41.3, -8.7], [41.7, -8.7]], [[41.7, -8.7], [41.7, -8.3]], [[41.7, -8.3], [41.3, -8.3]], [[41.3, -8.3], [41.3, -8.7]]]) beam.quad([[a[0], 30, a[1]], [b[0], 30, b[1]], [b[0], 1, b[1]], [a[0], 1, a[1]]], [[0, 0], [1, 0], [1, 4], [0, 4]], 1);
@@ -288,7 +326,7 @@ function body(paths, pose) {
     flash.push(f);
     const l = limb(g, at, main, f);
     l.wear = (path, grow) => {
-      const a = box(mat(path, { hand: 1 }), uv, from, size, grow, 64, 32), s = new T.Mesh(a.geometry, mat('misc/enchanted_glint_armor', { add: 1, scroll: 1, color: '#5a34a0' }));
+      const a = box(mat(path, { hand: 1, fx: 'armor' }), uv, from, size, grow, 64, 32), s = new T.Mesh(a.geometry, mat('misc/enchanted_glint_armor', { add: 1, scroll: 1, color: '#5a34a0' }));
       s.material.depthFunc = T.EqualDepth;
       a.add(s); armor.push(a); l.add(a);
     };
@@ -325,17 +363,21 @@ function hand(arm, left) {
 // ---- stage ----
 let renderer, hud, holder, cam, handCam, world, mobs, hands, foe, foeR, foeL, zombie, crystal, sun, shadow, crits, boom, arrow, things, yaw = 0, pitch = 0, dirty = true, visible = true;
 const still = matchMedia('(prefers-reduced-motion: reduce)');
-const boomMats = [];
+const boomMats = [], slashMats = [], popMats = [];
+let frozen = null, clouds, pop, aimed = [], dome, menuScene, menuMat, slash, menuKey, skyKey;
+const behind = {}; // things behind the wall: players, crystals, items
 
-export async function start(box3d, load) {
-  holder = box3d;
+export async function start(box3d, load, paint) {
+  holder = box3d; recolor = paint;
   const gl = document.createElement('canvas');
   renderer = new T.WebGLRenderer({ canvas: gl, antialias: true });
   renderer.outputColorSpace = T.LinearSRGBColorSpace;
   renderer.autoClear = false;
   hud = holder.querySelector('canvas');
   holder.prepend(gl);
-  base = await load('preview');
+  let fx;
+  [base, fx, menus] = await Promise.all([load('preview'), load('fx'), load('menus')]);
+  fxCode = fx['@fx'];
   await document.fonts?.load('700 38px "Pixelify Sans"').catch(() => {});
 
   world = new T.Scene(); mobs = new T.Scene(); hands = new T.Scene();
@@ -369,6 +411,29 @@ export async function start(box3d, load) {
   for (let i = 0; i < 8; i++) boomMats.push(new T.SpriteMaterial({ alphaTest: .1, color: '#dddddd' }));
   for (let i = 0; i < 7; i++) { const s = new T.Sprite(boomMats[0]); s.position.set(2.4 + Math.sin(i * 2.4), .9 + Math.cos(i * 1.7) * .7, -2 + Math.cos(i * 2.4)); s.scale.setScalar(1.7); boom.add(s); }
   world.add(boom);
+  for (let i = 0; i < 8; i++) slashMats.push(new T.SpriteMaterial({ alphaTest: .1, color: '#e8e8e8' }));
+  slash = new T.Sprite(slashMats[0]); slash.position.set(0, 1.15, .75); slash.scale.setScalar(1.9); world.add(slash);
+  for (let i = 0; i < 8; i++) for (const color of ['#ffe640', '#50e650']) popMats.push(new T.SpriteMaterial({ alphaTest: .1, color }));
+  pop = new T.Group(); for (let i = 0; i < 44; i++) pop.add(new T.Sprite(popMats[0])); world.add(pop);
+  clouds = new T.Group(); world.add(clouds);
+  const fluff = new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .75, fog: false });
+  for (const [x, z, w, d] of [[-38, -60, 24, 12], [-30, -52, 12, 14], [6, -74, 30, 12], [18, -64, 12, 12], [44, -48, 24, 18], [-64, -30, 18, 24], [-4, -40, 12, 6]]) { const c = new T.Mesh(new T.BoxGeometry(w, 3, d), fluff); c.position.set(x, 27, z); clouds.add(c); }
+  // hidden behind the wall
+  const scene = k => (behind[k] = new T.Scene());
+  const mate = body({ skin: 'entity/player/wide/steve', look: { mate: 1 }, armor: true });
+  mate.out.rotation.y = Math.PI + .3; mate.out.position.set(-5.2, 0, -5.4); mate.flash.forEach(f => { f.visible = true; }); mate.p.right.rotation.x = -.6;
+  behind.mate = mate; scene('espplayers').add(mate.out);
+  const c2 = crystal.clone(); c2.position.set(-2.7, .6, -5.6); behind.c2 = c2; scene('espcrystals').add(c2);
+  for (const [k, o] of [['espplayers', mate.out], ['espcrystals', c2]]) { // the bright frame
+    const line = behind[k].line = new T.LineBasicMaterial(), boxes = [];
+    o.traverse(m => { if (m.isMesh && m.material !== mate.over && !m.material.userData.o?.scroll) boxes.push(m); });
+    boxes.forEach(m => m.add(new T.LineSegments(new T.EdgesGeometry(m.geometry), line)));
+  }
+  const ch = new T.Group(), wood = mat('entity/chest/trapped', { hand: 1 });
+  ch.add(box(wood, [0, 19], [1, 0, 1], [14, 10, 14]), box(wood, [0, 0], [1, 9.01, 1], [14, 5, 14]), box(wood, [0, 0], [7, 7, 15], [2, 4, 1]));
+  ch.scale.setScalar(1 / 16); ch.position.set(-6.9, 0, -6); scene('espitems').add(ch);
+  dome = new T.Mesh(new T.SphereGeometry(120, 32, 24)); dome.renderOrder = -5; dome.visible = false; world.add(dome);
+  menuScene = new T.Scene(); menuScene.add(new T.Mesh(new T.PlaneGeometry(2, 2))); menuScene.children[0].frustumCulled = false;
   arrow = new T.Group();
   const am = new Mesher();
   for (const [dy, dz] of [[.16, 0], [0, .16]]) am.quad([[-.5, dy, dz], [.5, dy, dz], [.5, -dy, -dz], [-.5, -dy, -dz]], [[0, 0], [.5, 0], [.5, 5 / 32], [0, 5 / 32]], 1);
@@ -389,16 +454,39 @@ export async function start(box3d, load) {
   new IntersectionObserver(e => { visible = e.at(-1).isIntersecting; }).observe(holder);
   requestAnimationFrame(loop);
 }
-function turn(y, p) { yaw = y; pitch = Math.max(2, Math.min(75, p)); dirty = true; }
+function turn(y, p) { yaw = y; pitch = Math.max(Math.min(2, view.pitch), Math.min(75, p)); dirty = true; }
 
+/** Some parts bring variants (@heart/textures/...): keep the chosen one. */
+function settle(n, d, parts, options) {
+  const pick = n === 'critstyle' ? options.critstyle.style : n === 'firecolor' ? (parts.has('fire') ? 'low' : 'tall') : null;
+  if (!pick) return d;
+  return Object.fromEntries(Object.entries(d).flatMap(([p, v]) => p[0] !== '@' ? [[p, v]] : p.startsWith('@' + pick + '/') ? [[p.slice(pick.length + 2), v]] : []));
+}
+const paints = new Map();
+async function painted(n, d, color) {
+  const out = { ...d };
+  for (const p in d) if (p.endsWith('.png') && p in base) {
+    const key = n + p + color + d[p].length;
+    if (!paints.has(key)) {
+      if (paints.size > 400) paints.clear();
+      const b = await recolor(Uint8Array.from(atob(d[p].slice(4)), c => c.charCodeAt(0)), color);
+      let s = ''; for (const c of b) s += String.fromCharCode(c);
+      paints.set(key, 'b64:' + btoa(s));
+    }
+    out[p] = paints.get(key);
+  }
+  return out;
+}
 let ticket = 0;
 /** Shows these parts in this situation. */
 export async function draw(parts, options, scene, color, load) {
-  const mine = ++ticket, names = SEEN.filter(p => parts.has(p)), got = await Promise.all(names.map(load));
+  const mine = ++ticket, names = SEEN.filter(p => parts.has(p)), got = (await Promise.all(names.map(load))).map((d, i) => settle(names[i], d, parts, options));
+  await Promise.all(names.map(async (n, i) => { const c = RECOLOR.includes(n) ? options[n].color : ['hotbar', 'containers', 'widgets', 'title'].includes(n) ? color : '#40dcff'; if (c !== '#40dcff') got[i] = await painted(n, got[i], c); }));
   const next = Object.fromEntries(names.map((n, i) => [n, got[i]]));
   const want = new Set(Object.keys(base));
-  for (const f of got) for (const p in f) if (want.has(p) || /pvp_fill_splash|breach_overlay|draw_bow_pulling_2|pvp_bright|pvp_rocket_3/.test(p)) want.add(p);
+  for (const f of got) for (const p in f) if (want.has(p) || /pvp_fill_splash|breach_overlay|draw_bow_pulling_2|cobweb_frame|pvp_bright|pvp_rocket_3/.test(p)) want.add(p);
   const pictures = [...want].filter(p => p.endsWith('.png'));
+  if (scene === 'menu') for (let i = 0; i < 6; i++) { const p = `textures/gui/title/background/panorama_${i}.png`; if (next.panorama?.[p]) pictures.push(p); }
   await Promise.all(pictures.map(p => { for (const n in next) if (next[n][p]) return image(next[n][p]); return image(base[p]); }));
   if (mine !== ticket) return;
   data = next; on = new Set(parts); opt = options; accent = color;
@@ -410,16 +498,19 @@ export async function draw(parts, options, scene, color, load) {
 /** Puts the current textures, colors and items into the scene. */
 function dress() {
   const night = view.night && !on.has('fullbright'), dim = night ? [.2, .22, .32] : [1, 1, 1];
+  for (const k in modes) modes[k].value = on.has(FXPART[k]) ? FX[opt[FXPART[k]].style] : -1;
   for (const m of mats.values()) {
     const { path, o } = m.userData, i = img(path);
     m.map = i ? texture(i, o.frames) : null;
-    m.visible = !!i;
+    m.visible = !!i && !(on.has('xray') && PLAIN.has(path));
     m.color.set(o.color || '#ffffff');
-    if (!o.glow && !o.add && !(o.mob && on.has('mobwalls'))) { m.color.r *= dim[0]; m.color.g *= dim[1]; m.color.b *= dim[2]; }
+    if (!o.glow && !o.add && !(o.mob && on.has('mobwalls')) && !(o.mate && on.has('espplayers'))) { m.color.r *= dim[0]; m.color.g *= dim[1]; m.color.b *= dim[2]; }
     if (o.lava) { m.transparent = on.has('clearlava'); m.opacity = m.transparent ? .32 : 1; m.depthWrite = !m.transparent; }
     if (o.soft) m.opacity = .5;
     m.needsUpdate = true;
   }
+  ores.forEach(m => { m.visible = on.has('xray'); });
+  dressSky();
   const sky = view.fog ? '#4a1410' : view.night ? '#0a1024' : '#8cb6fc';
   world.background = new T.Color(sky);
   world.fog = view.fog && !on.has('nofog') ? new T.Fog(sky, 1, 11) : null;
@@ -427,6 +518,12 @@ function dress() {
   sun.material.map = texture(img('environment/celestial/sun')); sun.visible = !view.night && !view.fog; sun.material.needsUpdate = true;
   crits.mat.map = texture(img('particle/critical_hit')); crits.mat.color.set(on.has('crits') ? '#dcdcdc' : '#a8a8a8'); crits.mat.needsUpdate = true;
   boomMats.forEach((m, i) => { m.map = texture(img(`particle/explosion_${i * 2}`)); m.needsUpdate = true; });
+  clouds.visible = !view.bare && !view.night && !on.has('clouds');
+  popMats.forEach((m, i) => { m.map = texture(img('particle/glitter_' + (i >> 1))); m.needsUpdate = true; });
+  slashMats.forEach((m, i) => { m.map = texture(img('particle/sweep_' + i)); m.needsUpdate = true; });
+  behind.mate.over.color.set(on.has('espplayers') ? opt.espplayers.color : '#000'); behind.mate.over.opacity = on.has('espplayers') ? .4 : 0;
+  for (const k of ['espplayers', 'espcrystals']) if (on.has(k)) behind[k].line.color.set(opt[k].color);
+  behind.mate.armor.forEach(a => { a.visible = true; });
   arrow.visible = !!view.arrows;
   sides[0].visible = mobs.visible = crystal.visible = !view.bare; sides[1].visible = !!view.bare;
   foe.out.visible = !view.bare; shadow.visible = !view.bare && !!img('misc/shadow') && !on.has('shadow');
@@ -453,10 +550,38 @@ function dress() {
   if (!view.scope && !view.bare) hands.add(r, l);
 }
 
+/** The sky and menu parts bring their own shader, the same one as in the pack. */
+function dressSky() {
+  const s = data.sky, want = s && !view.fog && (opt.sky.when === 'always' || view.night) ? opt.sky.style : '';
+  dome.visible = !!want;
+  if (want && want !== skyKey) {
+    skyKey = want;
+    dome.material = new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, depthTest: false, uniforms: { fxTime: clock }, glslVersion: T.GLSL3,
+      vertexShader: 'out vec3 dir; void main() { dir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'uniform float fxTime; in vec3 dir; out vec4 colorOut;\n' + s['@common'] + s['@' + want] + 'void main() { vec3 d = normalize(dir)' + (want === 'galaxy' ? ' * vec3(-1.0, 1.0, -1.0)' : '') + '; colorOut = vec4(pvpSky(normalize(vec3(d.x, max(d.y, 0.0), d.z)), fxTime), 1.0); }' });
+  }
+  if (!view.menu) return;
+  const p = data.panorama, style = p ? opt.panorama.style : 'none', key = style + accent;
+  if (key === menuKey) return;
+  menuKey = key;
+  const uniforms = { turnAt: { value: 0 }, ScreenSize: { value: new T.Vector2() }, Sampler0: { value: null } };
+  const vert = 'uniform float turnAt; uniform vec2 ScreenSize; out vec3 texCoord0; flat out vec3 camFwd; flat out float camTurns;\nvoid main() { float a = turnAt * 6.2831853; mat3 r = mat3(cos(a), 0.0, -sin(a), 0.0, 1.0, 0.0, sin(a), 0.0, cos(a)); camTurns = turnAt; camFwd = r * vec3(0.0, 0.0, 1.0); texCoord0 = r * vec3(position.x * 0.916 * ScreenSize.x / ScreenSize.y, position.y * ' + (style === 'edge' ? '-0.916' : '0.916') + ', 1.0); gl_Position = vec4(position.xy, 0.0, 1.0); }';
+  let frag = 'out vec4 fragColor; void main() { fragColor = vec4(0.36, 0.55, 0.8, 1.0); }';
+  if (style === 'edge') {
+    const faces = [1, 3, 5, 4, 0, 2].map(i => img('gui/title/background/panorama_' + i)), cube = new T.CubeTexture(faces);
+    cube.magFilter = cube.minFilter = T.NearestFilter; cube.generateMipmaps = false; cube.needsUpdate = true; uniforms.Sampler0.value = cube;
+    frag = plainGlsl(p['shaders/core/panorama.fsh']).replaceAll('vec3(0.251, 0.863, 1.0)', `vec3(${[1, 3, 5].map(i => (parseInt(accent.slice(i, i + 2), 16) / 255).toFixed(3)).join(', ')})`);
+  } else if (p) frag = 'uniform vec2 ScreenSize;\n' + plainGlsl(menus['@head']) + menus['@common'] + menus['@' + style] + menus['@main'];
+  menuMat = new T.ShaderMaterial({ uniforms, vertexShader: vert, fragmentShader: frag, glslVersion: T.GLSL3, depthTest: false });
+  menuScene.children[0].material = menuMat;
+}
+
+/** Stops the clock at t seconds, for taking pictures. */
+export const freeze = t => { frozen = dirty = true; frame(t); };
 let last = 0;
 function loop(now) {
   requestAnimationFrame(loop);
-  if (!ready.shown || !visible || document.hidden || now - last < 32 || (still.matches && !dirty)) return;
+  if (frozen || !ready.shown || !visible || document.hidden || now - last < 32 || (still.matches && !dirty)) return;
   last = now;
   frame(still.matches ? .2 : now / 1000);
 }
@@ -468,9 +593,15 @@ function frame(t) {
   const [x, y, z] = view.at, a = yaw * RAD, b = pitch * RAD;
   cam.position.set(x + view.r * Math.sin(a) * Math.cos(b), y + view.r * Math.sin(b), z + view.r * Math.cos(a) * Math.cos(b));
   cam.lookAt(x, y, z); cam.fov = view.scope ? 16 : 62; cam.updateProjectionMatrix();
+  clock.value = t; dome.position.copy(cam.position);
   sun.position.set(cam.position.x + 45, 42, cam.position.z - 75);
   for (const { map, userData: { o } } of mats.values()) {
     if (map?.userData.n) map.offset.y = (Math.floor(t * 8) % map.userData.n) / map.userData.n;
+    if (o.scroll && on.has('glintcolor')) {
+      const g = opt.glintcolor;
+      if (g.style === 'color') o.mat.color.set(g.color); else o.mat.color.setHSL(g.style === 'void' ? .72 + .08 * Math.sin(t * 1.5) : t * .3 % 1, 1, .55);
+      o.mat.color.multiplyScalar(2.4);
+    }
     if (o.scroll && map) map.offset.set(t * .06 % 1, t * .1 % 1);
   }
   if (view.pearl || view.loot) things.children.forEach(m => { m.rotation.y = view.pearl ? .2 : t; });
@@ -482,19 +613,38 @@ function frame(t) {
   crits.children.forEach((s, i) => {
     const q = i * 2.4, d = .3 + beat * (.7 + (i % 3) * .25);
     s.position.set(Math.sin(q) * d, 1.2 + Math.cos(i * 1.7) * .5 + beat * .3 - beat * beat * .5, Math.cos(q) * d + .15);
-    s.scale.setScalar(on.has('crits') ? .24 : .14);
+    s.scale.setScalar(on.has('critstyle') ? .32 : on.has('crits') ? .24 : .14);
   });
+  pop.visible = !!view.pop;
+  if (view.pop) pop.children.forEach((s, i) => {
+    const age = (t * .7 + i * .618) % 1, q = i * 2.4, d = .25 + age * (1 + i % 3 * .5);
+    s.position.set(Math.sin(q) * d, 1.1 + Math.cos(i * 1.3) * .5 + age * .9 - age * age * .8, Math.cos(q) * d + .2);
+    s.material = popMats[(7 - Math.floor(age * 7.99)) * 2 + i % 2]; s.scale.setScalar(on.has('smalltotem') ? .1 : .3);
+  });
+  slash.visible = !!view.hurt && !view.bare && beat < .5; if (slash.visible) slash.material = slashMats[Math.min(7, Math.floor(beat * 16))];
+  const mark = on.has('outline') ? opt.outline.style === 'rainbow' ? new T.Color().setHSL(t * .4 % 1, 1, .5) : new T.Color(opt.outline.color) : new T.Color('#101010');
+  aimed.forEach((a, i) => { a.material.color.copy(mark); a.visible = !i || on.has('outline'); });
+  behind.c2.children[0].rotation.y = t * 1.6;
   const e = Math.floor(t % 3 * 9);
-  boom.visible = !!view.boom && !on.has('explosions') && e < 8;
+  boom.visible = !!view.boom && (!on.has('explosions') || on.has('boom')) && e < 8;
   if (boom.visible) boom.children.forEach(s => { s.material = boomMats[e]; });
 
   renderer.clear();
+  if (view.menu) {
+    menuMat.uniforms.turnAt.value = t / 150 % 1; menuMat.uniforms.ScreenSize.value.set(w * dpr, h * dpr);
+    renderer.render(menuScene, handCam);
+    if (dirty) drawHud(t);
+    dirty = false;
+    return;
+  }
   renderer.render(world, cam);
-  if (on.has('mobwalls')) renderer.clearDepth();
-  renderer.render(mobs, cam);
+  if (!view.bare) {
+    const show = [[mobs, on.has('mobwalls')], ...['espplayers', 'espcrystals', 'espitems'].map(k => [behind[k], on.has(k)])];
+    for (const [s, through] of show.sort((a, b) => a[1] - b[1])) { if (through) renderer.clearDepth(); renderer.render(s, cam); }
+  }
   renderer.clearDepth();
   renderer.render(hands, handCam);
-  if (dirty || view.fire) drawHud(t);
+  if (dirty || view.fire || on.has('rgb')) drawHud(t);
   dirty = false;
 }
 
@@ -504,6 +654,14 @@ function drawHud(t) {
   if (hud.width !== W * k) { hud.width = W * k; hud.height = H * k; }
   const c = hud.getContext('2d');
   c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, W, H); c.imageSmoothingEnabled = false;
+  if (view.menu) {
+    const logo = img('gui/title/minecraft'), ed = img('gui/title/edition'), b = img('gui/sprites/widget/button');
+    c.drawImage(logo, 0, 0, logo.width, logo.height * 44 / 64, W / 2 - 128, 24, 256, 44);
+    c.drawImage(ed, 0, 0, ed.width, ed.height * 14 / 16, W / 2 - 64, 61, 128, 14);
+    c.font = '500 11px "Pixelify Sans",monospace'; c.textAlign = 'center';
+    ['Singleplayer', 'Multiplayer', 'Options...'].forEach((n, i) => { const y = 104 + i * 24, q = b.width / 200; c.drawImage(b, 0, 0, 100 * q, b.height, W / 2 - 100, y, 100, 20); c.drawImage(b, b.width - 100 * q, 0, 100 * q, b.height, W / 2, y, 100, 20); c.fillStyle = '#222'; c.fillText(n, W / 2 + 1, y + 15); c.fillStyle = '#fff'; c.fillText(n, W / 2, y + 14); });
+    return;
+  }
   const rect = (col, ...r) => { c.fillStyle = col; c.fillRect(...r); }, gui = n => img('gui/sprites/hud/' + n);
   if (!on.has('overlays')) {
     const v = c.createRadialGradient(W / 2, H / 2, 90, W / 2, H / 2, 260); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.6)');
@@ -523,8 +681,10 @@ function drawHud(t) {
     if (view.charge) { const p = gui('crosshair_attack_indicator_progress'); c.drawImage(gui('crosshair_attack_indicator_background'), W / 2 - 8, cy + 16, 16, 4); c.drawImage(p, 0, 0, p.width * view.charge / 16, p.height, W / 2 - 8, cy + 16, view.charge, 4); }
   }
   const hx = W / 2 - 91, hy = H - 22, few = view.few;
-  c.drawImage(gui('hotbar'), hx, hy, 182, 22); c.drawImage(gui('hotbar_selection'), hx - 1, hy - 1, 24, 23);
-  if (on.has('hotbar')) { c.strokeStyle = accent; c.lineWidth = 1; c.strokeRect(hx - .5, hy - .5, 23, 22); }
+  c.drawImage(gui('hotbar'), hx, hy, 182, 22); const sel = gui('hotbar_selection'), many = sel.height > sel.width * 2 ? sel.height / 23 : 1;
+  c.drawImage(sel, 0, Math.floor(t * 10 % many) * (sel.height / many), sel.width, sel.height / many, hx - 1, hy - 1, 24, 23);
+  const xp = gui('experience_bar_progress'), xn = xp.height / 5; c.drawImage(gui('experience_bar_background'), hx, hy - 7, 182, 5); c.drawImage(xp, 0, Math.floor(t * 10 % xn) * 5, 120, 5, hx, hy - 7, 120, 5);
+  if (on.has('hotbar') && !on.has('rgb') && !on.has('darkgui')) { c.strokeStyle = accent; c.lineWidth = 1; c.strokeRect(hx - .5, hy - .5, 23, 22); }
   const slots = [[view.hand || 'netherite_sword', 0], ['netherite_axe', 0], ['golden_apple', few ? 3 : 12], ['enchanted_golden_apple', 7], ['ender_pearl', few ? 2 : 14], ['mace', 0], ['wind_charge', 32], ['splash_potion', 0], ['cooked_beef', 64]];
   const icons = slots.map(([n, count], i) => {
     let col = null;
@@ -544,6 +704,6 @@ function drawHud(t) {
     rect(on.has('widgets') ? 'rgba(0,0,0,.25)' : 'rgba(0,0,0,.6)', 0, 0, W, H);
     c.drawImage(i, 0, 0, 176 * s, 166 * s, W / 2 - 88, H / 2 - 83, 176, 166);
     icons.forEach((n, j) => { c.drawImage(n, W / 2 - 80 + j * 18, H / 2 + 59, 16, 16); if (slots[j][1]) text(slots[j][1], W / 2 - 63 + j * 18, H / 2 + 75); });
-    c.font = '500 10px "Pixelify Sans",monospace'; c.textAlign = 'left'; c.fillStyle = on.has('containers') ? '#e1e1e1' : '#404040'; c.fillText('Crafting', W / 2 + 9, H / 2 - 69);
+    c.font = '500 10px "Pixelify Sans",monospace'; c.textAlign = 'left'; c.fillStyle = on.has('containers') || on.has('darkgui') ? '#e1e1e1' : '#404040'; c.fillText('Crafting', W / 2 + 9, H / 2 - 69);
   }
 }
