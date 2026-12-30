@@ -11,48 +11,54 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="wrap">
+<header>
   <h1>PvP pack builder</h1>
-  <p>Pick the parts you want and download them as one texture pack for Minecraft 1.21.11. No mods needed, and it works with Sodium too.</p>
+  <p>Texture pack for Minecraft 1.21.11, vanilla and Sodium</p>
 </header>
-
-<main class="wrap">
-  <section class="stage" aria-label="Preview">
-    <canvas id="view" width="426" height="240" role="img" aria-label="Preview of the chosen parts in a fight"></canvas>
-    <div class="stagebar">
-      <div class="seg" id="scenes" role="group" aria-label="Preview situation"></div>
-      <button id="compare" type="button">Hold to see vanilla</button>
-    </div>
+<main>
+  <section class="board" aria-label="Parts">
+    <div class="strip" id="presets" role="group" aria-label="Ready setups"></div>
+    <input id="find" type="search" placeholder="Search parts" aria-label="Search parts">
+    <div id="parts"></div>
+    <p id="nothing" hidden>No part matches that. Try a shorter word.</p>
   </section>
 
-  <aside class="bar">
-    <div class="row"><strong id="count" aria-live="polite">0 parts</strong><button id="get" class="go" type="button">Download pack</button></div>
-    <p id="status" role="status"></p>
-    <label for="name">Pack name</label><input id="name" type="text" maxlength="40" value="Edge PvP">
-    <label for="accent">Interface color</label><input id="accent" type="color" value="#40dcff">
-    <label for="own">Your own pack underneath (optional)</label>
-    <input id="own" type="file" accept=".zip,application/zip">
-    <p class="small" id="ownnote">Any resource pack zip. Your chosen parts go on top of it. The file stays on your computer.</p>
-    <button id="share" type="button">Copy link to this setup</button>
+  <aside aria-label="Your pack">
+    <div class="panel">
+      <h2>Your pack</h2>
+      <canvas id="view" width="426" height="240" role="img" aria-label="Preview of the chosen parts in a fight"></canvas>
+      <div class="scenes" id="scenes" role="group" aria-label="Preview situation"></div>
+      <button id="compare" type="button">Hold to see vanilla</button>
+      <p id="hint"></p>
+      <div class="get">
+        <strong id="count" aria-live="polite">0 parts selected</strong>
+        <div class="btns"><button id="get" class="go" type="button">Download</button><button id="share" type="button">Share</button></div>
+        <p id="status" role="status"></p>
+      </div>
+      <details class="picks"><summary>Selected parts</summary><div id="picked"></div></details>
+      <div class="two">
+        <label for="name">Pack name</label><input id="name" type="text" maxlength="40" value="Edge PvP">
+        <label for="accent">Interface color</label><input id="accent" type="color" value="#40dcff">
+      </div>
+    </div>
+    <label id="drop" for="own"><b>Choose a pack</b> or drag it here, to edit one you made or to put your parts on top of another pack.<input id="own" type="file" accept=".zip,application/zip"></label>
+    <p class="small" id="ownnote" role="status"></p>
+    <button id="unown" type="button" hidden>Remove that pack</button>
+    <button id="install" type="button">How to install</button>
   </aside>
 </main>
+<footer><p class="small">Fan project, not made or approved by Mojang or Microsoft. <a href="https://github.com/JirkaMaster9/MCtexturePack">Source on GitHub</a></p></footer>
 
-<section class="wrap">
-  <h2>Start from a setup</h2>
-  <div class="presets" id="presets"></div>
-</section>
-
-<div id="parts"></div>
-
-<section class="wrap help">
-  <h2>Install</h2>
+<dialog id="info" aria-label="Part"></dialog>
+<dialog id="how" aria-label="How to install">
+  <h2>How to install</h2>
   <ol>
     <li>Download the pack. Do not unzip it.</li>
     <li>In Minecraft open Options, Resource Packs, Open Pack Folder, and move the zip there.</li>
     <li>Move the pack to the right side, above your other packs, and press Done.</li>
   </ol>
-  <p class="small">Fan project, not made or approved by Mojang or Microsoft. <a href="https://github.com/JirkaMaster9/MCtexturePack">Source on GitHub</a></p>
-</section>
+  <button type="button">Close</button>
+</dialog>
 <script type="module" src="app.js"></script>
 </body>
 </html>

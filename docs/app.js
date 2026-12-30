@@ -42,35 +42,67 @@ try {
 } catch { /* a broken link or blocked storage starts with the default setup */ }
 
 // ---- page ----
-function partCard(p) {
-  const box = el('input', { type: 'checkbox', id: 'p-' + p.id });
-  box.onchange = () => { box.checked ? state.ids.add(p.id) : state.ids.delete(p.id); changed(); };
-  const card = el('div', { className: 'part', id: 'card-' + p.id }, el('label', {}, box, el('b', { textContent: p.name }), el('span', { textContent: p.text })));
-  if (p.note) card.append(el('p', { className: 'note', textContent: p.note }));
-  const opts = el('div', { className: 'opts' }), o = state.opt[p.id];
+const SHOWS = { shieldcd: 'shield', cooldown: 'shield', shieldlow: 'low', lowdur: 'low', lowstack: 'low', fire: 'low', containers: 'inventory', widgets: 'inventory' };
+const pic = p => { const i = el('i', { className: 'pic' }); i.style.backgroundPositionX = `${PARTS.indexOf(p) / (PARTS.length - 1) * 100}%`; return i; };
+
+function settings(p) {
+  const opts = el('div', { className: 'opts' }), o = state.opt[p.id], use = () => { state.ids.add(p.id); changed(); };
   if (p.color) {
-    const i = el('input', { type: 'color', id: 'c-' + p.id });
-    i.oninput = () => { o.color = i.value; changed(); };
+    const i = el('input', { type: 'color', id: 'c-' + p.id, value: o.color });
+    i.oninput = () => { o.color = i.value; use(); };
     opts.append(el('label', {}, i, 'Color'));
   }
   if (p.range) {
-    const [k, , min, max, a, b] = p.range, i = el('input', { type: 'range', min, max, id: 'r-' + p.id }), t = el('span', { id: 't-' + p.id });
-    i.oninput = () => { o[k] = +i.value; t.textContent = `${a} ${o[k]}${b}`; changed(); };
+    const [k, , min, max, a, b] = p.range, i = el('input', { type: 'range', min, max, value: o[k], id: 'r-' + p.id }), t = el('span', { textContent: `${a} ${o[k]}${b}` });
+    i.oninput = () => { o[k] = +i.value; t.textContent = `${a} ${o[k]}${b}`; use(); };
     opts.append(el('label', {}, t, i));
   }
   if (p.select) {
     const [k, , list] = p.select, i = el('select', { id: 's-' + p.id, ariaLabel: p.name });
     for (const [v, t] of Object.entries(list)) i.append(el('option', { value: v, textContent: t }));
-    i.onchange = () => { o[k] = i.value; changed(); };
+    i.value = o[k];
+    i.onchange = () => { o[k] = i.value; use(); };
     opts.append(i);
   }
-  if (opts.children.length) card.append(opts);
-  return card;
+  return opts;
+}
+function openInfo(p) {
+  const yes = el('button', { type: 'button', className: 'go' }), close = el('button', { type: 'button', textContent: 'Close' });
+  const label = () => { yes.textContent = state.ids.has(p.id) ? 'Remove from pack' : 'Add to pack'; };
+  yes.onclick = () => { state.ids.has(p.id) ? state.ids.delete(p.id) : state.ids.add(p.id); changed(); $('info').close(); };
+  close.onclick = () => $('info').close();
+  const opts = settings(p);
+  opts.addEventListener('input', () => setTimeout(label));
+  label();
+  $('info').replaceChildren(el('div', { className: 'infohead' }, pic(p), el('h2', { textContent: p.name })), el('p', { textContent: p.text }),
+    ...(p.note ? [el('p', { className: 'small', textContent: p.note })] : []), ...(opts.children.length ? [opts] : []), el('div', { className: 'btns' }, yes, close));
+  $('info').showModal();
+}
+$('info').onclick = e => { if (e.target === $('info')) $('info').close(); };
+
+let hover = null;
+function look(p) {
+  hover = p;
+  $('hint').replaceChildren(...(p ? [el('b', { textContent: p.name }), ' ' + p.text] : [state.ids.size ? 'Point at a part to see what it does.' : 'Pick a part to start.']));
+  show();
+}
+function tile(p) {
+  const box = el('input', { type: 'checkbox', id: 'p-' + p.id });
+  box.onchange = () => { box.checked ? state.ids.add(p.id) : state.ids.delete(p.id); changed(); };
+  box.onfocus = () => look(p);
+  const more = el('button', { type: 'button', className: 'more', id: 'more-' + p.id, textContent: p.color || p.range || p.select ? 'Settings' : 'Info', ariaLabel: `${p.color || p.range || p.select ? 'Settings' : 'Info'} for ${p.name}` });
+  more.onclick = () => openInfo(p);
+  const t = el('div', { className: 'tile', id: 'card-' + p.id }, el('label', {}, box, pic(p), el('span', { textContent: p.name })), more);
+  t.onpointerenter = e => { if (e.pointerType === 'mouse') look(p); };
+  t.onpointerleave = e => { if (e.pointerType === 'mouse') look(null); };
+  return t;
 }
 for (const [id, name] of CATS) {
   const mine = PARTS.filter(p => p.cat === id), all = el('button', { type: 'button', id: 'all-' + id });
   all.onclick = () => { const off = mine.every(p => state.ids.has(p.id)); mine.forEach(p => off ? state.ids.delete(p.id) : state.ids.add(p.id)); changed(); };
-  $('parts').append(el('section', { className: 'wrap cat' }, el('div', { className: 'cathead' }, el('h2', { textContent: name }), all), el('div', { className: 'list' }, ...mine.map(partCard))));
+  const d = el('details', { className: 'cat', id: 'cat-' + id, open: id === CATS[0][0] },
+    el('summary', {}, el('h2', { textContent: name }), el('span', { id: 'n-' + id })), el('div', { className: 'inside' }, el('div', { className: 'tiles' }, ...mine.map(tile)), all));
+  $('parts').append(d);
 }
 for (const p of PRESETS) {
   const b = el('button', { type: 'button', textContent: p.name, id: 'preset-' + p.id });
@@ -82,31 +114,56 @@ for (const [id, name] of SCENES) {
   b.onclick = () => { state.scene = id; changed(); };
   $('scenes').append(b);
 }
+let before = null; // which categories were open before searching
+$('find').oninput = () => {
+  const q = $('find').value.trim().toLowerCase(), cats = [...document.querySelectorAll('.cat')];
+  if (q && !before) before = cats.map(c => c.open);
+  let any = false;
+  for (const p of PARTS) $('card-' + p.id).hidden = !!q && !(p.name + ' ' + p.text).toLowerCase().includes(q);
+  cats.forEach((c, i) => {
+    const hit = !!c.querySelector('.tile:not([hidden])');
+    any ||= hit;
+    c.hidden = !hit;
+    c.open = q ? hit : before ? before[i] : c.open;
+  });
+  if (!q) before = null;
+  $('nothing').hidden = any;
+};
 
 const load = (() => {
   const seen = {};
   return n => seen[n] ??= fetch(`data/${n}.json`).then(r => { if (!r.ok) throw new Error('Could not load ' + n + '. Check your connection and try again.'); return r.json(); }).catch(e => { delete seen[n]; throw e; });
 })();
 
-let vanilla = false;
-const show = () => draw($('view'), vanilla ? new Set() : state.ids, state.opt, state.scene, state.accent, load).catch(e => say(e.message, true));
+let vanilla = false, busy = false;
+const show = () => draw($('view'), vanilla ? new Set() : hover ? new Set([...state.ids, hover.id]) : state.ids, state.opt, hover && SHOWS[hover.id] || state.scene, state.accent, load).catch(e => say(e.message, true));
 
 function sync() {
   for (const p of PARTS) {
-    const on = state.ids.has(p.id), o = state.opt[p.id];
+    const on = state.ids.has(p.id);
     $('p-' + p.id).checked = on;
     $('card-' + p.id).classList.toggle('on', on);
-    if (p.color) $('c-' + p.id).value = o.color;
-    if (p.range) { $('r-' + p.id).value = o[p.range[0]]; $('t-' + p.id).textContent = `${p.range[4]} ${o[p.range[0]]}${p.range[5]}`; }
-    if (p.select) $('s-' + p.id).value = o[p.select[0]];
   }
-  for (const [id] of CATS) $('all-' + id).textContent = PARTS.filter(p => p.cat === id).every(p => state.ids.has(p.id)) ? 'Remove all' : 'Add all';
+  for (const [id] of CATS) {
+    const mine = PARTS.filter(p => p.cat === id), n = mine.filter(p => state.ids.has(p.id)).length;
+    $('all-' + id).textContent = n === mine.length ? 'Remove all' : 'Add all';
+    $('n-' + id).textContent = `${n} of ${mine.length}`;
+  }
   for (const p of PRESETS) $('preset-' + p.id).ariaPressed = String(p.ids.length === state.ids.size && p.ids.every(i => state.ids.has(i)));
   for (const [id] of SCENES) $('scene-' + id).ariaPressed = String(id === state.scene);
-  $('count').textContent = `${state.ids.size} ${state.ids.size === 1 ? 'part' : 'parts'}`;
+  $('picked').replaceChildren(...CATS.flatMap(([id, name]) => {
+    const mine = PARTS.filter(p => p.cat === id && state.ids.has(p.id));
+    return mine.length ? [el('h3', { textContent: name }), ...mine.map(p => {
+      const b = el('button', { type: 'button', textContent: p.name, title: 'Remove', ariaLabel: `Remove ${p.name}` });
+      b.onclick = () => { state.ids.delete(p.id); changed(); };
+      return b;
+    })] : [];
+  }));
+  $('count').textContent = `${state.ids.size} ${state.ids.size === 1 ? 'part' : 'parts'} selected`;
+  $('get').disabled = busy || (!state.ids.size && !own);
   if ($('name').value !== state.name) $('name').value = state.name;
   $('accent').value = state.accent;
-  show();
+  look(hover);
 }
 function changed() {
   sync();
@@ -123,16 +180,30 @@ for (const e of ['pointerup', 'pointerleave', 'pointercancel', 'blur']) $('compa
 $('compare').onkeydown = e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); hold(true)(); } };
 $('compare').onkeyup = hold(false);
 
-$('own').onchange = async () => {
-  const f = $('own').files[0];
-  own = null;
+async function open(f) {
   if (!f) return;
+  own = null;
   try {
     const r = await unzip(await f.arrayBuffer());
-    own = r.files;
-    $('ownnote').textContent = `${r.files.size} files from your pack go underneath.` + (r.dropped ? ` ${r.dropped} old shader files were left out, because they would break the pack on 1.21.11.` : '');
-  } catch (e) { $('own').value = ''; $('ownnote').textContent = e.message; }
-};
+    if (r.setup) {
+      unpack(r.setup);
+      $('ownnote').textContent = 'Opened a pack you made here. Change what you like and download it again.';
+    } else {
+      own = r.files;
+      $('ownnote').textContent = `${f.name}: ${r.files.size} files go under your chosen parts.` + (r.dropped ? ` ${r.dropped} old shader files were left out, because they would break the pack on 1.21.11.` : '');
+    }
+  } catch (e) { $('ownnote').textContent = e.message; }
+  $('own').value = '';
+  $('unown').hidden = !own;
+  changed();
+}
+$('own').onchange = () => open($('own').files[0]);
+$('unown').onclick = () => { own = null; $('unown').hidden = true; $('ownnote').textContent = ''; changed(); };
+addEventListener('dragover', e => { e.preventDefault(); $('drop').classList.add('over'); });
+addEventListener('dragleave', e => { if (!e.relatedTarget) $('drop').classList.remove('over'); });
+addEventListener('drop', e => { e.preventDefault(); $('drop').classList.remove('over'); open(e.dataTransfer.files[0]); });
+$('install').onclick = () => $('how').showModal();
+$('how').onclick = e => { if (e.target === $('how') || e.target.tagName === 'BUTTON') $('how').close(); };
 $('share').onclick = async () => {
   const url = location.href.split('#')[0] + '#setup=' + encodeURIComponent(pack());
   try { await navigator.clipboard.writeText(url); say('Link copied.'); } catch { history.replaceState(null, '', url); say('Copy the link from the address bar.'); }
@@ -170,18 +241,17 @@ const icon = () => png(64, 64, (x, y) => {
 });
 
 $('get').onclick = async () => {
-  if (!state.ids.size && !own) return say('Pick at least one part first.', true);
-  $('get').disabled = true;
+  busy = $('get').disabled = true;
   try {
     say('Collecting parts…');
     const name = state.name.trim() || 'PvP pack';
-    const files = await build([...state.ids], state.opt, { load, png, recolor }, { name, accent: state.accent, base: own, icon: await icon() });
+    const files = await build([...state.ids], state.opt, { load, png, recolor }, { name, accent: state.accent, base: own, icon: await icon(), setup: pack() });
     const blob = await zip(files, p => say(`Packing ${Math.round(p * 100)}%`));
     const a = el('a', { href: URL.createObjectURL(blob), download: (name.replace(/[^\p{L}\p{N} ._-]/gu, '').trim() || 'PvP pack') + ' 1.21.11.zip' });
     document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
     say(`Done: ${files.size.toLocaleString('en')} files, ${(blob.size / 1048576).toFixed(1)} MB.`);
   } catch (e) { say(e.message, true); }
-  $('get').disabled = false;
+  busy = $('get').disabled = false;
 };
 sync();

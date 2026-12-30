@@ -1,6 +1,7 @@
 // Combines the chosen parts into one resource pack for Minecraft 1.21.11. No page code in here,
 // so tools/check.mjs can run the same code in Node.
 export const FORMAT = 75; // resource pack format of 1.21.11
+const SETUP = 'pvp-setup.json';
 const NS = 'assets/minecraft/';
 const enc = new TextEncoder();
 
@@ -165,6 +166,7 @@ export async function build(ids, opt, env, info) {
   if (on.has('shieldcd') || on.has('shieldlow')) put('textures/item/pvp_shield_film.png', await env.png(16, 16, () => [255, 255, 255, 255]));
   if (on.has('crosshair')) put('textures/gui/sprites/hud/crosshair.png', await env.png(15, 15, (x, y) => CROSS[opt.crosshair.shape](x, y) ? [255, 255, 255, 255] : [0, 0, 0, 0]));
   if (info.icon) pack.set('pack.png', info.icon);
+  if (info.setup) pack.set(SETUP, enc.encode(info.setup)); // lets the site open this pack again for changes
   pack.set('pack.mcmeta', enc.encode(JSON.stringify({ pack: { description: info.name, pack_format: FORMAT, min_format: FORMAT, max_format: FORMAT } }, null, 2)));
   return pack;
 }
@@ -202,7 +204,7 @@ export async function zip(files, progress = () => {}) {
   return new Blob([...chunks, ...dir, new Uint8Array(e.buffer)], { type: 'application/zip' });
 }
 
-/** Reads a player's own pack. Returns {files, dropped}: old shaders are left out because they stop 1.21.11 from loading a pack. */
+/** Reads a pack. Returns {setup} for one made here, else {files, dropped}: old shaders are left out because they stop 1.21.11 from loading a pack. */
 export async function unzip(buffer) {
   const v = new DataView(buffer), u = new Uint8Array(buffer);
   let e = buffer.byteLength - 22;
@@ -221,6 +223,8 @@ export async function unzip(buffer) {
     return f.method === 8 ? pipe(b, new DecompressionStream('deflate-raw')) : b;
   };
   const root = meta.name.slice(0, -'pack.mcmeta'.length);
+  const saved = list.find(f => f.name === root + SETUP);
+  if (saved) return { setup: new TextDecoder().decode(await read(saved)) };
   let made = {};
   try { made = JSON.parse(new TextDecoder().decode(await read(meta))).pack || {}; } catch { /* handled as an old pack */ }
   const major = x => Array.isArray(x) ? x[0] : x;
