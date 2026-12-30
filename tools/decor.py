@@ -37,21 +37,31 @@ def build(put, raw, van, png, patch, JAR, VAN):
            '    pvpEsp = 0;\n'
            '    if (@PLAYERS@ && ((espKnown && espMark.b == 203) || (!espKnown && textureSize(Sampler0, 0) == ivec2(64)))) pvpEsp = 1;\n'
            '    if (@CRYSTALS@ && espKnown && espMark.b == 204) pvpEsp = 2;\n'
+           '    if (@SHOTS@ && espKnown && espMark.b == 205) pvpEsp = 3;\n'
+           '    if (@CARTS@ && espKnown && espMark.b == 206) pvpEsp = 4;\n'
            '    if (ProjMat[3][3] != 0.0) pvpEsp = 0; // not in menus\n'
            '    if (length(Position) < 2.0) pvpEsp = 0; // not your own arm\n'
            f'    if (pvpEsp > 0) {near}\n'
            '    int espCorner = gl_VertexID & 3;\n'
            '    pvpQuad = vec2(espCorner == 1 || espCorner == 2 ? 1.0 : 0.0, espCorner >= 2 ? 1.0 : 0.0);\n'
            '    texCoord0 = UV0;\n'))
-    patch('esp', 'shaders/core/entity.fsh',
+    GL = ('#moj_import <minecraft:dynamictransforms.glsl>\n', '#moj_import <minecraft:dynamictransforms.glsl>\n#moj_import <minecraft:globals.glsl>\n')
+    patch('esp', 'shaders/core/entity.fsh', GL,
           ('in vec4 overlayColor;', 'in vec4 overlayColor;\nin vec2 pvpQuad;\nflat in int pvpEsp;'),
           ('FogRenderDistanceStart, FogRenderDistanceEnd, FogColor);\n',
            'FogRenderDistanceStart, FogRenderDistanceEnd, FogColor);\n'
            '    if (pvpEsp > 0) {\n'
-           '        vec3 espColor = pvpEsp == 1 ? vec3(@PCOLOR@) : vec3(@CCOLOR@);\n'
+           '        vec3 espColor = pvpEsp == 1 ? vec3(@PCOLOR@) : pvpEsp == 2 ? vec3(@CCOLOR@) : pvpEsp == 3 ? vec3(@SCOLOR@) : vec3(@BCOLOR@);\n'
+           '        int espStyle = pvpEsp == 1 ? @PSTYLE@ : pvpEsp == 2 ? @CSTYLE@ : 0; // 0 frame, 1 as it is, 2 tinted, 3 one color, 4 rainbow, 5 pulse, 6 lines only\n'
            '        vec2 espEdge = min(pvpQuad, 1.0 - pvpQuad) / max(fwidth(pvpQuad), 0.0001);\n'
            '        vec3 espBase = texture(Sampler0, texCoord0).rgb * 0.9;\n'
-           '        fragColor.rgb = mix(max(fragColor.rgb, espBase), espColor, min(espEdge.x, espEdge.y) < 1.6 ? 0.95 : 0.35);\n'
+           '        bool espRim = min(espEdge.x, espEdge.y) < 1.6;\n'
+           '        float espLight = 0.62 + 0.5 * dot(espBase, vec3(0.3333));\n'
+           '        if (espStyle == 6 && !espRim) discard;\n'
+           '        if (espStyle == 4) espColor = clamp(abs(fract((gl_FragCoord.x + gl_FragCoord.y) / ScreenSize.y * 1.5 - GameTime * 600.0 + vec3(0.0, 0.6667, 0.3333)) * 6.0 - 3.0) - 1.0, 0.0, 1.0);\n'
+           '        if (espStyle == 5) espLight *= 0.75 + 0.35 * sin(GameTime * 7200.0);\n'
+           '        vec3 espPlain = max(fragColor.rgb, espBase);\n'
+           '        fragColor.rgb = espStyle == 1 ? espPlain : espStyle == 2 ? mix(espPlain, espColor, 0.45) : espStyle >= 3 && espStyle <= 5 ? espColor * espLight : mix(espPlain, espColor, espRim ? 0.95 : 0.35);\n'
            '    }\n'))
     big = ('    // HvH: textures from the big shared sheets are items, chests, shulker boxes, beds and signs\n'
            f'    if (ProjMat[3][3] == 0.0 && textureSize(Sampler0, 0).x >= 256) {near}\n')
@@ -79,7 +89,7 @@ def build(put, raw, van, png, patch, JAR, VAN):
 
     # ---- decor: skies and title screens ----------------------------------------------
     raw('sky', '@common', glsl('sky').encode())
-    for n in ('purple', 'void', 'galaxy', 'aurora', 'synth', 'blood'):
+    for n in ('purple', 'void', 'galaxy', 'aurora', 'synth', 'blood', 'matrix', 'candy', 'emerald', 'eclipse'):
         raw('sky', '@' + n, glsl('sky_' + n).encode())
     raw('sky', '@head', b'''#version 330
 
@@ -125,7 +135,7 @@ void main() {
 }
 ''')
     raw('menus', '@common', glsl('menu').encode())
-    for n in ('blackhole', 'synth', 'vortex'):
+    for n in ('blackhole', 'synth', 'vortex', 'matrix', 'city', 'ocean', 'volcano', 'sakura', 'nebula', 'snow'):
         raw('menus', '@' + n, glsl('menu_' + n).encode())
     raw('menus', '@head', b'#version 330\n\n#moj_import <minecraft:globals.glsl>\n\nflat in float camTurns;\n\nout vec4 fragColor;\n\n')
     raw('menus', '@main', b'''

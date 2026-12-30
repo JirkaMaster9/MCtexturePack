@@ -402,6 +402,8 @@ decor.build(put, raw, van, png, patch, JAR, VAN)
 E = edge('textures/entity/end_crystal/end_crystal.png')
 raw('espcrystals', '@bright', png(decor.stamp(E, (17, 99, 204, 2))))
 raw('espcrystals', '@white', png(decor.stamp(Image.open(io.BytesIO(base64.b64decode(parts['whitecrystal']['textures/entity/end_crystal/end_crystal.png'][4:]))).convert('RGBA'), (17, 99, 204, 2))))
+import extra
+extra.build(parts, put, raw, van, png, patch, JAR, VAN)
 for n in ('fire_0', 'fire_1'):  # low flames in the chosen color
     raw('firecolor', f'@low/textures/block/{n}.png', png(decor.cyan(Image.open(io.BytesIO(base64.b64decode(parts['fire'][f'textures/block/{n}.png'][4:]))).convert('RGBA'))))
 raw('firecolor', '@lowmeta', parts['fire']['textures/block/fire_0.png.mcmeta'].encode())

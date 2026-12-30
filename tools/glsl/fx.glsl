@@ -24,6 +24,26 @@ vec3 pvpFx(int mode, vec3 raw, vec2 uv, float t) {
         c = mix(c, vec3(1.3, 0.95, 0.35), smoothstep(0.82, 0.99, v));
     } else if (mode == 2) { // RGB
         c = pvpHue(uv.x * 0.9 + uv.y * 0.9 - t * 0.3) * 1.15 + 0.08;
+    } else if (mode == 4) { // ice
+        float n = pvpFbm(uv * 5.0), k = pow(1.0 - abs(2.0 * pvpFbm(uv * 8.0 + n * 2.0) - 1.0), 14.0);
+        c = mix(vec3(0.10, 0.35, 0.65), vec3(0.55, 0.88, 1.05), n) + vec3(0.8) * k;
+        vec2 q = uv * 40.0, f = abs(fract(q) - 0.5); float h = pvpHash(floor(q));
+        c += vec3(1.0) * step(0.93, h) * step(f.x * f.y, 0.012) * pow(max(0.0, sin(t * 1.5 + h * 300.0)), 6.0);
+    } else if (mode == 5) { // code rain
+        vec2 q = uv * vec2(46.0, 34.0); float col = floor(q.x), sp = 4.0 + 7.0 * pvpHash(vec2(col, 3.0));
+        float row = floor(q.y), at = fract((q.y + t * sp) / 26.0 + pvpHash(vec2(col, 9.0)));
+        vec2 g = floor(fract(q) * vec2(4.0, 5.0));
+        float on = step(0.45, pvpHash(g + vec2(col, row) * 7.0 + floor(t * 3.0 + pvpHash(vec2(col, row)) * 9.0))) * step(g.x, 2.5) * step(0.5, g.y);
+        c = vec3(0.0, 0.22, 0.07) + mix(vec3(0.05, 0.9, 0.25), vec3(0.85, 1.2, 0.9), step(at, 0.05)) * on * pow(1.0 - at, 2.0) * 1.5;
+    } else if (mode == 6) { // plasma
+        float v = sin(uv.x * 14.0 + t) + sin(uv.y * 17.0 - t * 1.3) + sin((uv.x + uv.y) * 11.0 + t * 0.7) + sin(length(uv - vec2(0.8, 0.5)) * 24.0 - t * 2.0);
+        c = mix(vec3(0.15, 0.0, 0.5), vec3(1.1, 0.1, 0.7), 0.5 + 0.5 * sin(v * 1.6)) + vec3(0.1, 0.8, 1.1) * pow(0.5 + 0.5 * cos(v * 2.2), 5.0);
+    } else if (mode == 7) { // liquid gold
+        float n = pvpFbm(uv * 4.0 + t * 0.06), m = 0.5 + 0.5 * sin(n * 26.0 + t * 0.6);
+        c = mix(vec3(0.42, 0.20, 0.02), vec3(1.05, 0.68, 0.14), m) + vec3(1.0, 0.95, 0.65) * pow(m, 12.0) * 0.8;
+    } else if (mode == 8) { // toxic slime
+        float n = pvpFbm(uv * 6.0 + vec2(0.0, -t * 0.15)); vec2 q = uv * 16.0 + vec2(0.0, -t * 0.5), f = fract(q) - 0.5; float h = pvpHash(floor(q)), r = length(f) / (0.12 + 0.3 * h);
+        c = mix(vec3(0.02, 0.16, 0.02), vec3(0.30, 0.95, 0.06), smoothstep(0.3, 0.75, n)) + vec3(0.7, 1.0, 0.3) * step(0.6, h) * smoothstep(1.0, 0.85, r) * smoothstep(0.5, 0.9, r);
     } else { // lightning
         float a = pvpFbm(uv * 7.0 + vec2(t * 0.5, -t * 0.3)), b = pvpFbm(uv * 13.0 - vec2(t * 0.7, t * 0.2));
         float v = pow(1.0 - abs(2.0 * a - 1.0), 9.0) + 0.6 * pow(1.0 - abs(2.0 * b - 1.0), 12.0);

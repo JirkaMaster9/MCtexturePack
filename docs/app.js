@@ -2,7 +2,7 @@ import { CATS, PARTS, PRESETS } from './parts.js';
 import { build, zip, unzip } from './builder.js';
 import { SHOWS, STYLED } from './shows.js';
 
-const BIG = new Set(['look', 'hvh']), NOPIC = new Set(['sounds', 'crumbs', 'particles', 'blockparticles', 'hook', 'overlays']);
+const BIG = new Set(['look', 'hvh']), NOPIC = new Set(['sounds', 'crumbs', 'particles', 'blockparticles', 'hook', 'overlays', 'hitsound', 'ping', 'smallxp', 'elytrabright']);
 
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -45,7 +45,7 @@ try {
 } catch { /* a broken link or blocked storage starts with the default setup */ }
 
 // ---- page ----
-const picture = p => `pics/${p.id}${STYLED.has(p.id) ? '-' + state.opt[p.id].style : ''}.webp`;
+const picture = p => `pics/${p.id}${STYLED.has(p.id) ? '-' + state.opt[p.id][p.select[0]] : ''}.webp`;
 const shot = (p, lazy) => el('img', { ...(lazy && { loading: 'lazy' }), alt: '', width: 640, height: 360, src: picture(p) });
 const ICONS = PARTS.filter(p => !BIG.has(p.cat)); // the others show their picture on the tile
 const pic = p => { const i = el('i', { className: 'pic' }); i.style.backgroundPositionX = `${ICONS.indexOf(p) / (ICONS.length - 1) * 100}%`; return i; };
@@ -143,7 +143,7 @@ const load = (() => {
 
 let vanilla = false, busy = false;
 // the 3D part loads after the page, so picking parts never waits for it
-const stage = import('./preview.js').then(async m => { await m.start($('view'), load, recolor); return m; });
+const stage = import('./preview.js').then(async m => { await m.start($('view'), load); return m; });
 stage.catch(e => { console.warn(e); $('view').classList.add('off'); });
 const show = () => stage.then(m => m.draw(vanilla ? new Set() : hover ? new Set([...state.ids, hover.id]) : state.ids, state.opt, hover && SHOWS[hover.id] || state.scene, state.accent, load).catch(e => say(e.message, true)), () => {});
 $('big').onclick = () => { $('bigbox').prepend($('stage')); $('bigbox').showModal(); };
@@ -155,7 +155,7 @@ function sync() {
     const on = state.ids.has(p.id);
     $('p-' + p.id).checked = on;
     $('card-' + p.id).classList.toggle('on', on);
-    if (STYLED.has(p.id)) { const i = $('card-' + p.id).querySelector('img'), src = picture(p); if (i.getAttribute('src') !== src) i.src = src; }
+    if (STYLED.has(p.id)) { const i = $('card-' + p.id).querySelector('img'), src = picture(p); if (i && i.getAttribute('src') !== src) i.src = src; }
   }
   for (const [id] of CATS) {
     const mine = PARTS.filter(p => p.cat === id), n = mine.filter(p => state.ids.has(p.id)).length;
@@ -230,23 +230,6 @@ async function png(w, h, f) {
   x.putImageData(d, 0, 0);
   return toPng(c);
 }
-// moves the packs' cyan to the chosen color, keeping each pixel's brightness and see-through level
-async function recolor(raw, hex) {
-  const img = await createImageBitmap(new Blob([raw], { type: 'image/png' })), to = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
-  const c = el('canvas', { width: img.width, height: img.height }), x = c.getContext('2d', { willReadFrequently: true });
-  x.drawImage(img, 0, 0);
-  const d = x.getImageData(0, 0, c.width, c.height), a = d.data;
-  let hit = false;
-  for (let i = 0; i < a.length; i += 4) {
-    const [r, g, b] = [a[i], a[i + 1], a[i + 2]], max = Math.max(r, g, b), sat = max ? (max - Math.min(r, g, b)) / max : 0;
-    if (!a[i + 3] || sat < .3 || b < g || g < r + 25) continue;
-    hit = true;
-    for (let k = 0; k < 3; k++) a[i + k] = Math.round((to[k] * Math.min(1, sat / .75) + 255 * Math.max(0, 1 - sat / .75)) * max / 255);
-  }
-  if (!hit) return raw;
-  x.putImageData(d, 0, 0);
-  return toPng(c);
-}
 const icon = () => png(64, 64, (x, y) => {
   const [r, g, b] = [1, 3, 5].map(i => parseInt(state.accent.slice(i, i + 2), 16)), px = x >> 2, py = y >> 2;
   const cross = (px === 7 || px === 8) !== (py === 7 || py === 8) && px > 1 && px < 14 && py > 1 && py < 14 && (Math.abs(px - 7.5) > 2 || Math.abs(py - 7.5) > 2);
@@ -258,7 +241,7 @@ $('get').onclick = async () => {
   try {
     say('Collecting parts…');
     const name = state.name.trim() || 'PvP pack';
-    const files = await build([...state.ids], state.opt, { load, png, recolor }, { name, accent: state.accent, base: own, icon: await icon(), setup: pack() });
+    const files = await build([...state.ids], state.opt, { load, png }, { name, accent: state.accent, base: own, icon: await icon(), setup: pack() });
     const blob = await zip(files, p => say(`Packing ${Math.round(p * 100)}%`));
     const a = el('a', { href: URL.createObjectURL(blob), download: (name.replace(/[^\p{L}\p{N} ._-]/gu, '').trim() || 'PvP pack') + ' 1.21.11.zip' });
     document.body.append(a); a.click(); a.remove();

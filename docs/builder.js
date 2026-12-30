@@ -1,5 +1,7 @@
 // Combines the chosen parts into one resource pack for Minecraft 1.21.11. No page code in here,
 // so tools/check.mjs can run the same code in Node.
+import { recolor as paint, tint, glass, TINTS } from './png.js';
+
 export const FORMAT = 75; // resource pack format of 1.21.11
 const SETUP = 'pvp-setup.json';
 const NS = 'assets/minecraft/';
@@ -140,6 +142,13 @@ function itemFiles(on, opt, defs, count) {
 }
 
 export const CROSS = {
+  square: (x, y) => Math.max(Math.abs(x - 7), Math.abs(y - 7)) === 4 || (x === 7 && y === 7),
+  corners: (x, y) => { const a = Math.abs(x - 7), b = Math.abs(y - 7); return Math.max(a, b) === 4 && Math.min(a, b) >= 3 || (a === 0 && b === 0); },
+  diamond: (x, y) => Math.abs(x - 7) + Math.abs(y - 7) === 4 || (x === 7 && y === 7),
+  arrow: (x, y) => y >= 7 && y <= 10 && Math.abs(x - 7) === y - 7,
+  tee: (x, y) => (y === 7 && Math.abs(x - 7) >= 2 && Math.abs(x - 7) <= 4) || (x === 7 && y >= 9 && y <= 11) || (x === 7 && y === 7),
+  long: (x, y) => (x === 7 || y === 7) && Math.abs(x - 7) + Math.abs(y - 7) >= 3,
+  heart: (x, y) => ['.#.#.', '#####', '#####', '.###.', '..#..'][y - 5]?.[x - 5] === '#',
   gap: (x, y) => (x === 7 || y === 7) && Math.abs(x - 7) + Math.abs(y - 7) >= 2 && Math.abs(x - 7) + Math.abs(y - 7) <= 4,
   plus: (x, y) => (x === 7 || y === 7) && Math.abs(x - 7) + Math.abs(y - 7) <= 2,
   dot: (x, y) => x === 7 && y === 7,
@@ -149,56 +158,67 @@ export const CROSS = {
 
 const SHIELD = ['shieldcd', 'shieldlow', 'blocking'];
 const ACCENT = ['hotbar', 'containers', 'widgets', 'title'];
-export const RECOLOR = ['slash', 'boom', 'hearts', 'firecolor']; // drawn in cyan, moved to the part's own color
-export const FX = { galaxy: 0, lava: 1, rgb: 2, lightning: 3 };
+export const RECOLOR = ['slash', 'boom', 'hearts', 'firecolor', 'swordskin', 'neonarmor', 'neonchest', 'elytrabright', 'lavacolor', 'portalcolor']; // drawn in cyan, moved to the part's own color
+export const FX = { galaxy: 0, lava: 1, rgb: 2, lightning: 3, ice: 4, matrix: 5, plasma: 6, gold: 7, toxic: 8 };
+const ESP = { frame: 0, plain: 1, tinted: 2, solid: 3, rainbow: 4, pulse: 5, lines: 6 };
+// parts with files for several styles name them @style/path
+export const variant = (part, on, opt) => ({ firecolor: on.has('fire') ? 'low' : 'tall', lavacolor: on.has('clearlava') ? 'clear' : 'plain', portalcolor: on.has('portal') ? 'clear' : 'plain', espshots: on.has('arrows') ? 'neon' : 'plain' })[part] ?? opt[part]?.style;
+/** What a picture of this part looks like in the chosen colors and style. */
+export async function finish(part, path, raw, on, opt, accent) {
+  if (!path.endsWith('.png')) return raw;
+  const hex = RECOLOR.includes(part) ? opt[part].color : ACCENT.includes(part) ? accent : null;
+  if (part === 'darkgui') raw = await tint(raw, opt.darkgui.style);
+  if (part === 'containers' || part === 'widgets') raw = await glass(raw, opt[part].style, accent);
+  return hex && hex !== '#40dcff' ? paint(raw, hex) : raw;
+}
+/** Files of a part from another one: the opaque styles of "Inventories" are the dark interface in a color. */
+export const borrowed = (part, opt) => part === 'containers' && ['slate', ...TINTS].includes(opt.containers.style);
+export const isPanel = path => /gui\/(container\/|recipe_book|sprites\/(container|recipe_book)\/)/.test(path);
 // later parts win where two change the same file, so looks come after fight parts
 export const FILES = ['crits', 'attack', 'bow', 'arrows', 'crystals', 'mace', 'wither', 'sounds', 'fire', 'smallshield', 'smalltotem', 'smallitems',
   'crumbs', 'overlays', 'explosions', 'particles', 'blockparticles', 'glint', 'hook', 'shadow', 'weather', 'nofog', 'fullbright', 'hitflash',
   'traps', 'anchor', 'hazards', 'ores', 'water', 'portal', 'beams', 'hotbar', 'containers', 'widgets', 'panorama', 'loading', 'title',
-  'clearlava', 'leaves', 'lowgrass', 'glass', 'spyglass', 'darkblocks', 'holes', 'tnt', 'potions',
+  'clearlava', 'lavacolor', 'portalcolor', 'thinweb', 'steps', 'effects', 'bossbar', 'ping', 'smallxp', 'books', 'season', 'rainstyle', 'paintings', 'smallcaps', 'neonchest', 'leaves', 'lowgrass', 'glass', 'spyglass', 'darkblocks', 'holes', 'tnt', 'potions',
   'totemhand', 'pearlthrow', 'loot', 'rocket', 'trapchest', 'infested', 'clouds', 'seagrass', 'breaking',
-  'sky', 'darkgui', 'rgb', 'hearts', 'firecolor', 'blacknetherite', 'weaponfx', 'armorfx', 'shieldfx', 'glintcolor', 'slash', 'boom', 'critstyle', 'confetti', 'shiny', 'orbs', 'outline', 'whitecrystal',
-  'espplayers', 'mobwalls', 'espcrystals', 'espitems', 'xray'];
+  'sky', 'darkgui', 'rgb', 'hearts', 'firecolor', 'blacknetherite', 'weaponfx', 'swordskin', 'totemskin', 'pearlskin', 'armorfx', 'shieldfx', 'glintcolor', 'slash', 'boom', 'critstyle', 'confetti', 'shiny', 'orbs', 'outline', 'whitecrystal',
+  'espplayers', 'mobwalls', 'espcrystals', 'espitems', 'espshots', 'espcarts', 'espnames', 'xray', 'hitsound'];
+const LATE = ['elytrabright', 'blacknetherite', 'neonarmor']; // these carry the marks of armorfx and espplayers themselves
 const NEED_DEFS = ['shieldcd', 'shieldlow', 'count', 'lowstack', 'lowdur', 'cooldown', 'gapple', 'mace', 'bow', 'blocking', 'eating', 'foebow', 'totemhand', 'pearlthrow', 'loot', 'rocket'];
 
 /**
  * ids: chosen part ids. opt: {partId: {color, at, ...}}. env: {load(name) -> data/<name>.json,
- * png(w, h, (x, y) -> [r,g,b,a]) -> bytes, recolor(bytes, hex) -> bytes}. info: {name, accent, base, icon}.
+ * png(w, h, (x, y) -> [r,g,b,a]) -> bytes}. info: {name, accent, base, icon}.
  * base is a Map of files from the player's own pack; the chosen parts go on top of it.
  * Returns a Map: path -> Uint8Array.
  */
 export async function build(ids, opt, env, info) {
   const on = new Set(ids), pack = new Map(info.base || []);
   const put = (path, v) => pack.set(NS + path, v instanceof Uint8Array ? v : enc.encode(typeof v === 'string' ? v : JSON.stringify(v)));
-  const recolor = info.accent && info.accent !== '#40dcff';
-  const need = FILES.filter(f => on.has(f)), esp = on.has('espplayers') || on.has('espcrystals');
+  const accent = info.accent || '#40dcff', recolor = accent !== '#40dcff';
+  const need = [...FILES.filter(f => on.has(f) && !LATE.includes(f)), ...LATE.filter(f => on.has(f))], esp = ['espplayers', 'espcrystals', 'espshots', 'espcarts'].some(f => on.has(f));
   const data = Object.fromEntries(await Promise.all(need.map(async f => [f, await env.load(f)])));
 
   const patches = [];
   const glslColor = hex => rgb(hex).map(c => (c / 255).toFixed(3)).join(', ');
-  const picture = async (path, v, f) => put(path, RECOLOR.includes(f) && opt[f].color !== '#40dcff' ? await env.recolor(unb64(v.slice(4)), opt[f].color) : unb64(v.slice(4)));
-  for (const f of need) for (const [path, v] of Object.entries(data[f])) {
-    if (path === '@patch') patches.push(...v.map(([file, find, text]) => [file, find, text.replaceAll('@MODE@', FX[opt[f].style] ?? { rainbow: 0, void: 1, color: 2 }[opt[f].style])
-      .replaceAll('@RAINBOW@', String(opt[f].style === 'rainbow')).replaceAll('@COLOR@', opt[f].color ? glslColor(opt[f].color) : '').replaceAll('@STRENGTH@', (opt[f].at / 100).toFixed(2))]));
-    if (path[0] === '@') {
-      const [variant, file] = [path.slice(1, path.indexOf('/')), path.slice(path.indexOf('/') + 1)];
-      if (f === 'critstyle' && variant === opt.critstyle.style) await picture(file, v, f);
-      if (f === 'firecolor' && variant === (on.has('fire') ? 'low' : 'tall')) await picture(file, v, f);
-      continue;
+  const add = async (f, path, v) => put(path, v.startsWith('b64:') ? await finish(f, path, unb64(v.slice(4)), on, opt, accent) : v);
+  for (const f of need) {
+    const style = variant(f, on, opt), files = Object.entries(data[f]);
+    for (const [path, v] of files) {
+      if (path === '@patch') patches.push(...v.map(([file, find, text]) => [file, find, text.replaceAll('@MODE@', FX[opt[f].style] ?? { rainbow: 0, void: 1, color: 2 }[opt[f].style])
+        .replaceAll('@RAINBOW@', String(opt[f].style === 'rainbow')).replaceAll('@COLOR@', opt[f].color ? glslColor(opt[f].color) : '').replaceAll('@STRENGTH@', (opt[f].at / 100).toFixed(2))]));
+      if (path[0] === '@' || (f === 'panorama' && opt.panorama.style !== 'edge')) continue;
+      if (f === 'darkgui' && on.has('hotbar') && path.includes('/hotbar')) continue; // the chosen hotbar stays
+      let text = v;
+      if (recolor && (f === 'panorama' || f === 'loading')) text = text.replaceAll('vec3(0.251, 0.863, 1.0)', `vec3(${glslColor(accent)})`);
+      if (f === 'nofog' && opt.nofog.keep === 'none') text = text.replace('if (fogColor.r + fogColor.g + fogColor.b > 0.02) {', '{');
+      await add(f, path, text);
     }
-    if (f === 'panorama' && opt.panorama.style !== 'edge') continue;
-    if (v.startsWith('b64:')) {
-      if (RECOLOR.includes(f)) { await picture(path, v, f); continue; }
-      let raw = unb64(v.slice(4));
-      if (recolor && ACCENT.includes(f) && path.endsWith('.png')) raw = await env.recolor(raw, info.accent);
-      put(path, raw);
-    } else {
-      let s = v;
-      if (recolor && (f === 'panorama' || f === 'loading')) s = s.replaceAll('vec3(0.251, 0.863, 1.0)', `vec3(${rgb(info.accent).map(c => (c / 255).toFixed(3)).join(', ')})`);
-      if (f === 'nofog' && opt.nofog.keep === 'none') s = s.replace('if (fogColor.r + fogColor.g + fogColor.b > 0.02) {', '{');
-      put(path, s);
-    }
+    for (const [path, v] of files) if (style && path.startsWith(`@${style}/`)) await add(f, path.slice(style.length + 2), v);
   }
+  if (on.has('containers') && borrowed('containers', opt) && !on.has('darkgui')) for (const [path, v] of Object.entries(await env.load('darkgui'))) if (isPanel(path)) put(path, v.startsWith('b64:') ? await tint(unb64(v.slice(4)), opt.containers.style) : v);
+  if (on.has('xray') && opt.xray.what === 'build') for (const [path, v] of Object.entries(data.xray)) if (path.startsWith('@build/')) put(path.slice(7), v);
+  if (on.has('lavacolor') && on.has('clearlava')) for (const p of patches) p[2] = p[2].replace(' && color.r > color.b * 2.0 && color.r > color.g * 1.15', '');
+  if (on.has('hitsound')) put('sounds.json', { ...(data.sounds && JSON.parse(data.sounds['sounds.json'])), ...JSON.parse(data.hitsound['@events']) });
   if (on.has('sky')) {
     const s = data.sky;
     put('shaders/core/sky.fsh', s['@head'] + s['@common'] + s['@' + opt.sky.style] + s['@main'].replace('@NIGHT@', String(opt.sky.when === 'night')));
@@ -210,8 +230,9 @@ export async function build(ids, opt, env, info) {
   }
   if (on.has('firecolor') && on.has('fire')) for (const n of [0, 1]) put(`textures/block/fire_${n}.png.mcmeta`, data.firecolor['@lowmeta']);
   if (on.has('espcrystals')) put('textures/entity/end_crystal/end_crystal.png', unb64(data.espcrystals[on.has('whitecrystal') ? '@white' : on.has('crystals') ? '@bright' : '@plain'].slice(4)));
-  if (esp) patches.push(...(await env.load('esp'))['@patch'].map(([file, find, text]) => [file, find, text.replace('@PLAYERS@', String(on.has('espplayers'))).replace('@CRYSTALS@', String(on.has('espcrystals')))
-    .replace('@PCOLOR@', glslColor(opt.espplayers.color)).replace('@CCOLOR@', glslColor(opt.espcrystals.color))]));
+  if (esp) patches.push(...(await env.load('esp'))['@patch'].map(([file, find, text]) => [file, find, text.replace('@PLAYERS@', String(on.has('espplayers'))).replace('@CRYSTALS@', String(on.has('espcrystals'))).replace('@SHOTS@', String(on.has('espshots'))).replace('@CARTS@', String(on.has('espcarts')))
+    .replace('@PCOLOR@', glslColor(opt.espplayers.color)).replace('@CCOLOR@', glslColor(opt.espcrystals.color)).replace('@SCOLOR@', glslColor(opt.espshots.color)).replace('@BCOLOR@', glslColor(opt.espcarts.color))
+    .replace('@PSTYLE@', ESP[opt.espplayers.style]).replace('@CSTYLE@', ESP[opt.espcrystals.style])]));
   if (patches.length) {
     const base = await env.load('shaders'), files = {};
     for (const [file, find, text] of patches) {

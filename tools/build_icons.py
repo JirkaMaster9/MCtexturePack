@@ -133,6 +133,18 @@ E['infested'] = big(P('infested', 'block/pvp_infested_stone'))
 E['seagrass'] = on(new((45, 100, 215, 255)), big(frame0(P('seagrass', 'block/seagrass'))))
 c = big(V('block/stone')); E['breaking'] = on(c, big(P('breaking', 'block/destroy_stage_8')))
 
+c = new((24, 44, 52, 255)); d = ImageDraw.Draw(c)
+for r0, a0 in ((5, 255), (10, 190), (15, 120)): d.arc((16 - r0, 16 - r0, 15 + r0, 15 + r0), 300, 60, fill=(64, 220, 255, a0), width=2); d.arc((16 - r0, 16 - r0, 15 + r0, 15 + r0), 120, 240, fill=(64, 220, 255, a0), width=2)
+E['hitsound'] = on(c, V('item/netherite_sword'), 8, 8)
+E['books'] = P('books', 'item/pvp_book_sharpness_5')
+E['effects'] = on(new(), P('effects', 'mob_effect/speed'), 0, 0); on(E['effects'], P('effects', 'mob_effect/poison'), 14, 14)
+E['elytrabright'] = item('elytra', (255, 150, 60))
+E['ping'] = on(new(), big(P('ping', 'gui/sprites/icon/ping_5'), 30), 1, 4)
+E['thinweb'] = big(P('thinweb', 'block/cobweb'))
+c = land((105, 170, 240, 255), (70, 135, 60, 255), (95, 165, 70, 255)); d = ImageDraw.Draw(c); d.rectangle((2, 5, 29, 7), fill=(60, 10, 20, 255)); d.rectangle((2, 5, 20, 7), fill=(240, 50, 70, 255)); E['bossbar'] = c
+E['smallxp'] = on(new(), big(tint(V('entity/experience_orb').crop((0, 0, 16, 16)), (150, 255, 40)), 16), 8, 8)
+E['steps'] = big(frame0(P('steps', 'block/ice')).convert('RGBA'))
+
 assert set(order) == set(E), set(order) ^ set(E)
 sheet = Image.new('RGBA', (32 * len(order), 32))
 for i, k in enumerate(order):

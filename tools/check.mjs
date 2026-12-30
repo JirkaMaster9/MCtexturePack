@@ -13,7 +13,7 @@ const png = (w, h, f) => {
   const ih = Buffer.alloc(13); ih.writeUInt32BE(w); ih.writeUInt32BE(h, 4); ih[8] = 8; ih[9] = 6;
   return new Uint8Array(Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), ch('IHDR', ih), ch('IDAT', zlib.deflateSync(raw)), ch('IEND', Buffer.alloc(0))]));
 };
-const env = { load: async n => JSON.parse(fs.readFileSync(new URL(n + '.json', here))), png, recolor: async b => b };
+const env = { load: async n => JSON.parse(fs.readFileSync(new URL(n + '.json', here))), png };
 export const defaults = () => Object.fromEntries(PARTS.map(p => [p.id, { color: p.color, ...(p.range && { [p.range[0]]: p.range[1] }), ...(p.select && { [p.select[0]]: p.select[1] }), ...(p.select2 && { [p.select2[0]]: p.select2[1] }) }]));
 const loc = s => s.replace('minecraft:', '');
 let bad = 0;
@@ -37,7 +37,13 @@ function check(name, pack) {
   console.log(name.padEnd(16), String(pack.size).padStart(6), 'files', errs.size ? [...errs].slice(0, 8) : 'ok');
 }
 const info = { name: 'Edge PvP', accent: '#40dcff' };
-for (const p of PARTS) check(p.id, await build([p.id], defaults(), env, info));
+for (const p of PARTS) {
+  check(p.id, await build([p.id], defaults(), env, info));
+  for (const x of [p.select, p.select2]) if (x) for (const v of Object.keys(x[2])) {
+    const opt = defaults(); opt[p.id][x[0]] = v; if (p.color) opt[p.id].color = '#ff8020';
+    check(`${p.id} ${v}`, await build([p.id], opt, env, { ...info, accent: '#ff2060' }));
+  }
+}
 const save = process.argv[3];
 for (const p of [...PRESETS, { id: 'all', ids: PARTS.map(x => x.id) }]) {
   const opt = defaults();

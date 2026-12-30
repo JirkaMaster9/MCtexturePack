@@ -15,7 +15,7 @@ GROUPS = {
     'gui/sprites/widget/': 'button',
     'gui/title/': 'minecraft edition',
     'entity/': 'player/wide/steve equipment/humanoid/netherite equipment/humanoid_leggings/netherite zombie/zombie creeper/creeper '
-               'end_crystal/end_crystal shield_base_nopattern projectiles/arrow beacon_beam chest/trapped',
+               'end_crystal/end_crystal shield_base_nopattern projectiles/arrow beacon_beam chest/trapped chest/normal',
     'misc/': 'shadow enchanted_glint_armor spyglass_scope',
     'particle/': 'critical_hit ' + ' '.join(f'sweep_{i} glitter_{i}' for i in range(8)) + ' ' + ' '.join(f'explosion_{i}' for i in range(0, 16, 2)),
     'environment/celestial/': 'sun',
