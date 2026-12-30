@@ -2,7 +2,7 @@ import { CATS, PARTS, PRESETS } from './parts.js';
 import { build, zip, unzip } from './builder.js';
 import { SHOWS, STYLED } from './shows.js';
 
-const BIG = new Set(['look', 'hvh']), NOPIC = new Set(['sounds', 'crumbs', 'particles', 'blockparticles', 'hook', 'overlays', 'hitsound', 'ping', 'smallxp', 'elytrabright']);
+const BIG = new Set(['gui', 'look', 'hvh']), NOPIC = new Set(['sounds', 'crumbs', 'particles', 'blockparticles', 'hook', 'overlays', 'hitsound', 'ping', 'smallxp', 'elytrabright']);
 
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -45,7 +45,7 @@ try {
 } catch { /* a broken link or blocked storage starts with the default setup */ }
 
 // ---- page ----
-const picture = p => `pics/${p.id}${STYLED.has(p.id) ? '-' + state.opt[p.id][p.select[0]] : ''}.webp`;
+const picture = (p, v = state.opt[p.id][p.select?.[0]]) => `pics/${p.id}${STYLED.has(p.id) ? '-' + v : ''}.webp`;
 const shot = (p, lazy) => el('img', { ...(lazy && { loading: 'lazy' }), alt: '', width: 640, height: 360, src: picture(p) });
 const ICONS = PARTS.filter(p => !BIG.has(p.cat)); // the others show their picture on the tile
 const pic = p => { const i = el('i', { className: 'pic' }); i.style.backgroundPositionX = `${ICONS.indexOf(p) / (ICONS.length - 1) * 100}%`; return i; };
@@ -63,7 +63,17 @@ function settings(p) {
     opts.append(el('label', {}, t, i));
   }
   for (const x of [p.select, p.select2]) if (x) {
-    const [k, , list] = x, i = el('select', { id: 's-' + p.id + (x === p.select2 ? '2' : ''), ariaLabel: p.name });
+    const [k, , list] = x;
+    if (x === p.select && STYLED.has(p.id)) { // one picture for each style
+      const all = Object.entries(list).map(([v, t]) => {
+        const b = el('button', { type: 'button', value: v, ariaPressed: String(o[k] === v) }, el('img', { src: picture(p, v), alt: '', loading: 'lazy', width: 640, height: 360 }), el('span', { textContent: t }));
+        b.onclick = () => { o[k] = v; for (const c of all) c.ariaPressed = String(c === b); use(); b.dispatchEvent(new Event('input', { bubbles: true })); };
+        return b;
+      });
+      opts.append(el('div', { className: 'styles', id: 's-' + p.id, role: 'group', ariaLabel: 'Style' }, ...all));
+      continue;
+    }
+    const i = el('select', { id: 's-' + p.id + (x === p.select2 ? '2' : ''), ariaLabel: p.name });
     for (const [v, t] of Object.entries(list)) i.append(el('option', { value: v, textContent: t }));
     i.value = o[k];
     i.onchange = () => { o[k] = i.value; use(); };
@@ -78,6 +88,11 @@ function openInfo(p) {
   close.onclick = () => $('info').close();
   const opts = settings(p);
   opts.addEventListener('input', () => setTimeout(() => { label(); const i = $('info').querySelector('.shot img'); if (i && STYLED.has(p.id)) i.src = picture(p); }));
+  if (p.id === 'hitsound') {
+    const hear = el('button', { type: 'button', textContent: 'Listen' });
+    hear.onclick = async () => { try { await new Audio((await load('hitsound'))[`@${state.opt.hitsound.style}/sounds/pvp/hit.ogg`].replace('b64:', 'data:audio/ogg;base64,')).play(); } catch { hear.textContent = 'This browser cannot play it'; } };
+    opts.append(hear);
+  }
   label();
   const warning = CATS.find(c => c[0] === p.cat)[2];
   $('info').replaceChildren(NOPIC.has(p.id) ? el('div', { className: 'shot' }, pic(p)) : el('div', { className: 'shot' }, shot(p)), el('h2', { textContent: p.name }), el('p', { textContent: p.text }),

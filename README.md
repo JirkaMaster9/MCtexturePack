@@ -5,6 +5,7 @@
 - `docs/` is the website (plain HTML, CSS and JavaScript, no build step). `parts.js` lists the parts, `builder.js` combines them.
 - `docs/data/` is made by `tools/build_parts.py` from the Edge PvP, Edge GUI and Edge Menu packs and the 1.21.11 client jar.
 - `docs/preview.js` is the 3D preview. It uses [three.js](https://threejs.org) (MIT, in `docs/lib/`) and the vanilla sprites that `tools/build_preview.py` collects.
+- `tools/extra.py` makes the hotbars, buttons, item skins, seasons, paintings, sounds and other small parts.
 - `tools/decor.py` and `tools/glsl/` make the Cosmetic and HvH parts: skies, title screens, moving effects, dark interface.
 - `tools/build_icons.py` draws the small tile pictures and `tools/shots.cjs` takes the big ones in `docs/pics/` from the 3D preview. Run both again after adding or reordering parts.
 - The HvH parts are hacking and will get you banned where that is not allowed.

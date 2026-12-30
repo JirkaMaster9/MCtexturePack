@@ -7,7 +7,7 @@ const WITH = { sky: ['clouds'], orbs: ['clouds'], title: ['panorama'], darkgui: 
 const PLACE = { crits: 'hit', critstyle: 'hit', slash: 'hit' }, SKIP = ['overlays', 'loading', 'glintcolor', 'season']; // the others are photos from the game or need none
 // part of the picture to enlarge: left, top, width (0 to 1)
 const BAR = [.24, .5, .5], ZOOM = {
-  hotbar: BAR, rgb: BAR, hearts: BAR, wither: BAR, lowstack: BAR, lowdur: BAR, cooldown: BAR, gapple: BAR, potions: BAR, attack: [.35, .35, .3], crosshair: [.4, .4, .2],
+  hotbar: [.275, .71, .28], rgb: BAR, hearts: [.275, .71, .28], wither: BAR, lowstack: BAR, lowdur: BAR, cooldown: BAR, gapple: BAR, potions: BAR, attack: [.35, .35, .3], crosshair: [.4, .4, .2],
   count: [.28, .2, .5], eating: [.28, .2, .5], foebow: [.28, .15, .5], totemhand: [.35, .25, .45], blocking: [.25, .15, .5], hitflash: [.25, .12, .6], crits: [.2, .1, .6], critstyle: [.2, .1, .6], slash: [.2, .1, .6],
   pearlthrow: [.4, .1, .5], arrows: [.2, .1, .7], bow: [.5, .3, .5], mace: [.24, .2, .5], rocket: [.5, .3, .5], shieldcd: [0, .4, .6], shieldlow: [0, .4, .6], espplayers: [.15, .15, .65], espcrystals: [.15, .15, .65], espitems: [.1, .2, .65], mobwalls: [.15, .15, .65], loot: [.15, .3, .7],
   weaponfx: [.35, .35, .65], shieldfx: [.25, .15, .5], armorfx: [.2, 0, .7], glintcolor: [.2, 0, .7], blacknetherite: [.2, 0, .7], confetti: [.1, 0, .8], containers: [.2, .08, .6], widgets: [.2, .2, .6], darkgui: [.2, .08, .6], swordskin: [.35, .35, .65], pearlskin: [.4, .1, .5], totemskin: [.5, .3, .5], neonarmor: [.2, 0, .7], boom: [.4, .05, .6] };
@@ -52,10 +52,11 @@ const HALF = { fire: [.25, 0, .5], smallshield: [0, 0, .5], smalltotem: [.5, 0, 
   for (const [id, scene, styles] of jobs) for (const style of styles) {
     if (only && !only.includes(id) || scene === null || SKIP.includes(id)) continue;
     const t = TIME[id] ?? 1.3, more = WITH[id] || [], at = PLACE[id] || scene || 'fight', shots = [];
-    if (style) await p.evaluate(([id, style]) => { o[id][id === 'crosshair' ? 'shape' : 'style'] = style; }, [id, style]);
+    if (style) await p.evaluate(([id, style]) => { const k = id === 'crosshair' ? 'shape' : 'style'; (window.first ??= {})[id] ??= o[id][k]; o[id][k] = style; }, [id, style]);
     if (HALF[id]) shots.push(await shot(more, at, t));
     shots.push(await shot([id, ...more], at, t));
     writeFileSync(`${OUT}/${id}${style && '-' + style}.webp`, Buffer.from(await p.evaluate(([s, c]) => cut(s, c), [shots, HALF[id] || ZOOM[id] || [0, 0, 1]]), 'base64'));
+    if (style) await p.evaluate(id => { o[id][id === 'crosshair' ? 'shape' : 'style'] = first[id]; }, id); // other pictures use the first choice
   }
   await b.close();
 })().catch(e => { console.log(e.message); process.exit(1); });
