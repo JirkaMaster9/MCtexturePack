@@ -1,0 +1,238 @@
+// Combines the chosen parts into one resource pack for Minecraft 1.21.11. No page code in here,
+// so tools/check.mjs can run the same code in Node.
+export const FORMAT = 75; // resource pack format of 1.21.11
+const NS = 'assets/minecraft/';
+const enc = new TextEncoder();
+
+const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+const int = hex => parseInt(hex.slice(1), 16);
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+
+// ---- item definitions ----
+const model = (id, tints) => ({ type: 'minecraft:model', model: id, ...(tints && { tints }) });
+const range = (property, entries, fallback, more) => ({ type: 'minecraft:range_dispatch', property: 'minecraft:' + property, ...more, entries, fallback });
+const EMPTY = { type: 'minecraft:empty' };
+
+// the same definition with its first layer in one color
+function tinted(d, hex) {
+  const go = x => tinted(x, hex);
+  switch (d.type.replace('minecraft:', '')) {
+    case 'model': return { ...d, tints: [{ type: 'minecraft:constant', value: int(hex) }, ...(d.tints || []).slice(1)] };
+    case 'condition': return { ...d, on_true: go(d.on_true), on_false: go(d.on_false) };
+    case 'composite': return { ...d, models: d.models.map(go) };
+    case 'select': return { ...d, cases: d.cases.map(c => ({ ...c, model: go(c.model) })), ...(d.fallback && { fallback: go(d.fallback) }) };
+    case 'range_dispatch': return { ...d, entries: d.entries.map(c => ({ ...c, model: go(c.model) })), ...(d.fallback && { fallback: go(d.fallback) }) };
+    default: return d;
+  }
+}
+const NOT_IN_OTHER_HANDS = ['gui', 'firstperson_lefthand', 'firstperson_righthand', 'ground', 'fixed', 'head', 'on_shelf'];
+const contexts = (when, yes, no) => ({ type: 'minecraft:select', property: 'minecraft:display_context', cases: [{ when, model: yes }], fallback: no });
+
+const COOLDOWN = ['ender_pearl', 'wind_charge', 'chorus_fruit'];
+const LOWSTACK = ['golden_apple', 'enchanted_golden_apple', 'ender_pearl', 'wind_charge', 'experience_bottle', 'end_crystal', 'arrow',
+  'spectral_arrow', 'golden_carrot', 'cooked_beef', 'firework_rocket', 'chorus_fruit', 'cobweb', 'snowball', 'egg'];
+export const COUNT_PVP = [...LOWSTACK, 'tipped_arrow', 'fire_charge', 'obsidian', 'crying_obsidian', 'respawn_anchor', 'glowstone', 'tnt',
+  'cooked_porkchop', 'bread', 'apple', 'honey_bottle', 'cobblestone', 'stone', 'dirt', 'sand', 'oak_planks', 'ladder', 'slime_block',
+  'gold_ingot', 'iron_ingot', 'diamond', 'emerald', 'netherite_ingot', 'lapis_lazuli', 'rail', 'powered_rail', 'torch', 'bucket', 'scaffolding', 'hay_block', 'end_stone', 'netherrack'];
+
+function shield(on, opt, out) {
+  const film = (name, hex) => {
+    for (const pose of ['', '_blocking']) {
+      out[`models/item/pvp_shield_${name}${pose}.json`] = {
+        parent: 'minecraft:item/shield' + pose,
+        textures: { film: 'minecraft:item/pvp_shield_film' },
+        elements: [[2.02, 'south'], [0.98, 'north']].map(([z, face]) => ({
+          from: [-6, -11, z], to: [6, 11, z], faces: { [face]: { uv: [0, 0, 16, 16], texture: '#film', tintindex: 0 } },
+        })),
+      };
+    }
+    return pose => model(`minecraft:item/pvp_shield_${name}${pose}`, [{ type: 'minecraft:constant', value: int(hex) }]);
+  };
+  const low = on.has('shieldlow') && film('low', opt.shieldlow.color);
+  const cd = on.has('shieldcd') && film('cooldown', opt.shieldcd.color);
+  const layer = pose => {
+    let d = EMPTY;
+    if (low) d = range('damage', [{ threshold: 0.85, model: low(pose) }], d, { normalize: true });
+    if (cd) d = range('cooldown', [{ threshold: 0.001, model: cd(pose) }], d);
+    return d;
+  };
+  const using = (yes, no) => ({ type: 'minecraft:condition', property: 'minecraft:using_item', on_true: yes, on_false: no });
+  const real = base => ({ type: 'minecraft:special', base, model: { type: 'minecraft:shield' } });
+  return { type: 'minecraft:composite', models: [using(real('minecraft:item/shield_blocking'), real('minecraft:item/shield')), using(layer('_blocking'), layer(''))] };
+}
+
+function itemFiles(on, opt, defs, count) {
+  const out = {}, items = {};
+  const get = k => items[k] ?? defs[k];
+  const lowdur = d => range('damage', [{ threshold: 1 - opt.lowdur.at / 100, model: tinted(d, opt.lowdur.color) }], d, { normalize: true });
+
+  if (on.has('gapple')) items.enchanted_golden_apple = tinted(get('enchanted_golden_apple'), opt.gapple.color);
+  if (on.has('mace')) items.mace = defs['@mace'];
+  if (on.has('bow')) {
+    const pull = structuredClone(defs.bow);
+    pull.on_true.entries.unshift({ threshold: 0.15, model: pull.on_true.fallback });
+    pull.on_true.fallback = model('minecraft:item/pvp_bow_nocked');
+    items.bow = pull;
+  }
+  if (on.has('lowdur')) for (const [k, d] of Object.entries(defs)) {
+    if (!k.startsWith('@') && k !== 'shield' && !LOWSTACK.includes(k) && k !== 'fire_charge') items[k] = lowdur(items[k] ?? d);
+  }
+  const plain = {};
+  for (const k of new Set([...LOWSTACK, ...COOLDOWN])) plain[k] = get(k);
+  if (on.has('lowstack')) for (const k of LOWSTACK) {
+    const d = get(k);
+    items[k] = contexts(['gui'], range('count', [
+      { threshold: 0, model: tinted(d, opt.lowstack.color) }, { threshold: opt.lowstack.at + 1, model: d },
+    ], d, { normalize: false }), d);
+  }
+  if (on.has('cooldown')) for (const k of COOLDOWN) {
+    items[k] = range('cooldown', [{ threshold: 0.001, model: tinted(plain[k], opt.cooldown.color) }], get(k));
+  }
+  if (on.has('count')) {
+    const table = count['@items'], groups = count['@groups'], shapes = new Set();
+    for (const k of opt.count.set === 'all' ? Object.keys(table) : COUNT_PVP) {
+      const r = table[k];
+      if (!r) continue;
+      const base = 'minecraft:count/base/' + k;
+      out[`models/count/base/${k}.json`] = { parent: r.m, display: groups.display };
+      const tints = k === 'enchanted_golden_apple' && on.has('gapple') ? plain[k].tints : r.tints;
+      const at = f => Array.from({ length: r.max - 1 }, (_, i) => ({ threshold: i + 2, model: f(i + 2) }));
+      let held;
+      if (r.g) {
+        if (!shapes.has(r.g)) {
+          shapes.add(r.g);
+          const t = JSON.stringify(groups[r.g]);
+          for (let n = 2; n <= 64; n++) out[`models/count/${r.g}/${n}.json`] = t.replaceAll('{n}', n);
+        }
+        held = { type: 'minecraft:composite', models: [model(base, tints), range('count', at(n => model(`minecraft:count/${r.g}/${n}`)), EMPTY, { normalize: false })] };
+      } else {
+        const t = JSON.stringify({ parent: base, textures: r.tex });
+        for (let n = 2; n <= r.max; n++) out[`models/count/item/${k}/${n}.json`] = t.replaceAll('{n}', n);
+        held = range('count', at(n => model(`minecraft:count/item/${k}/${n}`, tints)), model(base, tints), { normalize: false });
+      }
+      items[k] = contexts(NOT_IN_OTHER_HANDS, get(k) ?? model(r.m, r.tints), held);
+    }
+  }
+  if (on.has('shieldcd') || on.has('shieldlow')) items.shield = shield(on, opt, out);
+  for (const [k, d] of Object.entries(items)) out[`items/${k}.json`] = { model: d };
+  return out;
+}
+
+export const CROSS = {
+  gap: (x, y) => (x === 7 || y === 7) && Math.abs(x - 7) + Math.abs(y - 7) >= 2 && Math.abs(x - 7) + Math.abs(y - 7) <= 4,
+  plus: (x, y) => (x === 7 || y === 7) && Math.abs(x - 7) + Math.abs(y - 7) <= 2,
+  dot: (x, y) => x === 7 && y === 7,
+  circle: (x, y) => { const r = Math.hypot(x - 7, y - 7); return (r > 3.4 && r < 4.5) || r === 0; },
+  x: (x, y) => Math.abs(x - 7) === Math.abs(y - 7) && x !== 7 && Math.abs(x - 7) <= 3,
+};
+
+const ACCENT = ['hotbar', 'containers', 'widgets', 'title'];
+const FILES = ['crits', 'attack', 'bow', 'arrows', 'crystals', 'mace', 'wither', 'sounds', 'fire', 'smallshield', 'smalltotem', 'smallitems',
+  'crumbs', 'overlays', 'explosions', 'particles', 'blockparticles', 'glint', 'hook', 'shadow', 'weather', 'nofog', 'fullbright', 'hitflash',
+  'traps', 'anchor', 'hazards', 'ores', 'water', 'portal', 'beams', 'hotbar', 'containers', 'widgets', 'panorama', 'loading', 'title'];
+const NEED_DEFS = ['shieldcd', 'shieldlow', 'count', 'lowstack', 'lowdur', 'cooldown', 'gapple', 'mace', 'bow'];
+
+/**
+ * ids: chosen part ids. opt: {partId: {color, at, ...}}. env: {load(name) -> data/<name>.json,
+ * png(w, h, (x, y) -> [r,g,b,a]) -> bytes, recolor(bytes, hex) -> bytes}. info: {name, accent, base, icon}.
+ * base is a Map of files from the player's own pack; the chosen parts go on top of it.
+ * Returns a Map: path -> Uint8Array.
+ */
+export async function build(ids, opt, env, info) {
+  const on = new Set(ids), pack = new Map(info.base || []);
+  const put = (path, v) => pack.set(NS + path, v instanceof Uint8Array ? v : enc.encode(typeof v === 'string' ? v : JSON.stringify(v)));
+  const recolor = info.accent && info.accent !== '#40dcff';
+  const need = FILES.filter(f => on.has(f));
+  const data = Object.fromEntries(await Promise.all(need.map(async f => [f, await env.load(f)])));
+
+  for (const f of need) for (const [path, v] of Object.entries(data[f])) {
+    if (v.startsWith('b64:')) {
+      let raw = unb64(v.slice(4));
+      if (recolor && ACCENT.includes(f) && path.endsWith('.png')) raw = await env.recolor(raw, info.accent);
+      put(path, raw);
+    } else {
+      let s = v;
+      if (f === 'hitflash') s = s.replace('@COLOR@', rgb(opt.hitflash.color).map(c => (c / 255).toFixed(3)).join(', ')).replace('@STRENGTH@', (opt.hitflash.at / 100).toFixed(2));
+      if (recolor && (f === 'panorama' || f === 'loading')) s = s.replaceAll('vec3(0.251, 0.863, 1.0)', `vec3(${rgb(info.accent).map(c => (c / 255).toFixed(3)).join(', ')})`);
+      put(path, s);
+    }
+  }
+  if (NEED_DEFS.some(x => on.has(x))) {
+    const [defs, count] = await Promise.all([env.load('defs'), on.has('count') ? env.load('count') : null]);
+    for (const [p, v] of Object.entries(itemFiles(on, opt, defs, count))) put(p, v);
+    if (count) for (const [p, v] of Object.entries(count)) if (!p.startsWith('@')) put(p, unb64(v.slice(4)));
+  }
+  if (on.has('shieldcd') || on.has('shieldlow')) put('textures/item/pvp_shield_film.png', await env.png(16, 16, () => [255, 255, 255, 255]));
+  if (on.has('crosshair')) put('textures/gui/sprites/hud/crosshair.png', await env.png(15, 15, (x, y) => CROSS[opt.crosshair.shape](x, y) ? [255, 255, 255, 255] : [0, 0, 0, 0]));
+  if (info.icon) pack.set('pack.png', info.icon);
+  pack.set('pack.mcmeta', enc.encode(JSON.stringify({ pack: { description: info.name, pack_format: FORMAT, min_format: FORMAT, max_format: FORMAT } }, null, 2)));
+  return pack;
+}
+
+// ---- zip ----
+const CRC = Uint32Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ (n >>> 1) : n >>> 1; return n; });
+const crc32 = b => { let c = ~0; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return ~c >>> 0; };
+const pipe = async (bytes, stream) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
+
+export async function zip(files, progress = () => {}) {
+  const chunks = [], dir = [];
+  let at = 0, n = 0;
+  for (const [path, raw] of files) {
+    const name = enc.encode(path);
+    let body = raw, method = 0;
+    if (raw.length > 400) {
+      const small = await pipe(raw, new CompressionStream('deflate-raw'));
+      if (small.length < raw.length) { body = small; method = 8; }
+    }
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x800, true); h.setUint16(8, method, true);
+    h.setUint16(12, 0x5C21, true); h.setUint32(14, crc32(raw), true); h.setUint32(18, body.length, true); h.setUint32(22, raw.length, true); h.setUint16(26, name.length, true);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true);
+    new Uint8Array(c.buffer).set(new Uint8Array(h.buffer, 4, 26), 6);
+    c.setUint32(42, at, true);
+    chunks.push(new Uint8Array(h.buffer), name, body);
+    dir.push(new Uint8Array(c.buffer), name);
+    at += 30 + name.length + body.length;
+    if (++n % 500 === 0) { progress(n / files.size); await new Promise(r => setTimeout(r)); }
+  }
+  const size = dir.reduce((s, b) => s + b.length, 0), e = new DataView(new ArrayBuffer(22));
+  if (n > 65535) throw new Error('Too many files for one pack.');
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, n, true); e.setUint16(10, n, true); e.setUint32(12, size, true); e.setUint32(16, at, true);
+  return new Blob([...chunks, ...dir, new Uint8Array(e.buffer)], { type: 'application/zip' });
+}
+
+/** Reads a player's own pack. Returns {files, dropped}: old shaders are left out because they stop 1.21.11 from loading a pack. */
+export async function unzip(buffer) {
+  const v = new DataView(buffer), u = new Uint8Array(buffer);
+  let e = buffer.byteLength - 22;
+  while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error('That file is not a zip.');
+  const list = [];
+  for (let i = 0, p = v.getUint32(e + 16, true), n = v.getUint16(e + 10, true); i < n; i++) {
+    const nl = v.getUint16(p + 28, true), name = new TextDecoder().decode(u.subarray(p + 46, p + 46 + nl));
+    list.push({ name, method: v.getUint16(p + 10, true), size: v.getUint32(p + 20, true), at: v.getUint32(p + 42, true) });
+    p += 46 + nl + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
+  }
+  const meta = list.filter(f => /(^|\/)pack\.mcmeta$/.test(f.name)).sort((a, b) => a.name.length - b.name.length)[0];
+  if (!meta) throw new Error('No pack.mcmeta in that zip, so it is not a resource pack.');
+  const read = async f => {
+    const s = f.at + 30 + v.getUint16(f.at + 26, true) + v.getUint16(f.at + 28, true), b = u.slice(s, s + f.size);
+    return f.method === 8 ? pipe(b, new DecompressionStream('deflate-raw')) : b;
+  };
+  const root = meta.name.slice(0, -'pack.mcmeta'.length);
+  let made = {};
+  try { made = JSON.parse(new TextDecoder().decode(await read(meta))).pack || {}; } catch { /* handled as an old pack */ }
+  const major = x => Array.isArray(x) ? x[0] : x;
+  const current = major(made.min_format) <= FORMAT && major(made.max_format) >= FORMAT;
+  const files = new Map();
+  let dropped = 0;
+  for (const f of list) {
+    const p = f.name.slice(root.length);
+    if (!f.name.startsWith(root) || !p.startsWith('assets/') || p.endsWith('/') || p.split('/').includes('..')) continue;
+    if (!current && p.includes('/shaders/')) { dropped++; continue; }
+    files.set(p, await read(f));
+  }
+  if (!files.size) throw new Error('That pack has no assets folder.');
+  return { files, dropped };
+}

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PvP pack builder</title>
+<meta name="description" content="Pick the PvP parts you want and download them as one texture pack for Minecraft 1.21.11. Works in vanilla and with Sodium.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 15'><rect width='15' height='15' fill='%230b1a20'/><path d='M7 2h1v4H7zM7 9h1v4H7zM2 7h4v1H2zM9 7h4v1H9z' fill='%2340dcff'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Figtree:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="wrap">
+  <h1>PvP pack builder</h1>
+  <p>Pick the parts you want and download them as one texture pack for Minecraft 1.21.11. No mods needed, and made to work with Sodium too.</p>
+</header>
+
+<main class="wrap">
+  <section class="stage" aria-label="Preview">
+    <canvas id="view" width="426" height="240" role="img" aria-label="Preview of the chosen parts in a fight"></canvas>
+    <div class="stagebar">
+      <div class="seg" id="scenes" role="group" aria-label="Preview situation"></div>
+      <button id="compare" type="button">Hold to see vanilla</button>
+    </div>
+  </section>
+
+  <aside class="bar">
+    <div class="row"><strong id="count" aria-live="polite">0 parts</strong><button id="get" class="go" type="button">Download pack</button></div>
+    <p id="status" role="status"></p>
+    <label for="name">Pack name</label><input id="name" type="text" maxlength="40" value="Edge PvP">
+    <label for="accent">Interface color</label><input id="accent" type="color" value="#40dcff">
+    <label for="own">Your own pack underneath (optional)</label>
+    <input id="own" type="file" accept=".zip,application/zip">
+    <p class="small" id="ownnote">Any resource pack zip. Your chosen parts go on top of it. The file stays on your computer.</p>
+    <button id="share" type="button">Copy link to this setup</button>
+  </aside>
+</main>
+
+<section class="wrap">
+  <h2>Start from a setup</h2>
+  <div class="presets" id="presets"></div>
+</section>
+
+<div id="parts"></div>
+
+<section class="wrap help">
+  <h2>Install</h2>
+  <ol>
+    <li>Download the pack. Do not unzip it.</li>
+    <li>In Minecraft open Options, Resource Packs, Open Pack Folder, and move the zip there.</li>
+    <li>Move the pack to the right side, above your other packs, and press Done.</li>
+  </ol>
+  <h2>What a texture pack cannot do</h2>
+  <ul>
+    <li>Show when an <em>enemy</em> shield is disabled. The server only tells you about your own cooldowns.</li>
+    <li>Count all your pearls or totems across the inventory. The counter shows one stack at a time.</li>
+    <li>Show armor, potion timers or enemy health on screen. Those need a mod.</li>
+  </ul>
+  <p>Parts marked “Check server rules” are banned on some servers.</p>
+  <p class="small">Fan project, not made or approved by Mojang or Microsoft. <a href="https://github.com/JirkaMaster9/MCtexturePack">Source on GitHub</a></p>
+</section>
+<script type="module" src="app.js"></script>
+</body>
+</html>
