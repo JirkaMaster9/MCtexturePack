@@ -5,7 +5,8 @@ export const CATS = [
   ['view', 'Clear view'],
   ['world', 'Blocks and traps'],
   ['gui', 'Interface'],
-  ['menu', 'Title screen'],
+  ['look', 'Cosmetic'],
+  ['hvh', 'HvH', 'This is hacking and will get you banned where it is not allowed. Only for hack versus hack servers and your own worlds.'],
 ];
 
 export const PARTS = [
@@ -51,7 +52,6 @@ export const PARTS = [
   { id: 'clouds', cat: 'view', name: 'No clouds', text: 'A clean sky for elytra and mace fights.' },
   { id: 'nofog', cat: 'view', name: 'No fog', text: 'Removes distance and Nether fog. See through water and lava when your head is inside.', select: ['keep', 'effects', { effects: 'Keep Blindness and Darkness', none: 'Remove those too' }], note: 'With Sodium this mainly affects players and mobs, because Sodium draws the terrain with its own fog.' },
   { id: 'spyglass', cat: 'view', name: 'Clear spyglass', text: 'Zoom without the black frame.' },
-  { id: 'mobwalls', cat: 'view', name: 'Mobs through walls', text: 'Hostile mobs are visible behind blocks and glow in the dark.', note: 'Works for mobs near you: the game does not draw what is deep behind closed terrain. Does not work on players. Armor on mobs is hidden behind their body.' },
   { id: 'fullbright', cat: 'view', name: 'Fullbright', text: 'Bright caves and nights.' },
 
   { id: 'traps', cat: 'world', name: 'Trap finder', text: 'White frame around cobwebs, red tripwire and red pressure plates.' },
@@ -76,19 +76,46 @@ export const PARTS = [
   { id: 'containers', cat: 'gui', name: 'Glass inventories', text: 'Inventory, chests, shulkers and every other container as dark glass, so you can see the fight behind them.' },
   { id: 'widgets', cat: 'gui', name: 'Glass buttons and menus', text: 'Buttons, sliders, tooltips, pop-ups and lists in the same style.' },
 
-  { id: 'panorama', cat: 'menu', name: 'Animated night panorama', text: 'Aurora, lightning, shooting stars and beacon beams behind the main menu.', note: 'Keep Panorama Scroll Speed above 0 in the accessibility options, or the picture stands still.' },
-  { id: 'loading', cat: 'menu', name: 'Edge loading screen', text: 'Night scene when you reload or switch packs.', note: 'The first loading screen after starting the game cannot be changed by a pack.' },
-  { id: 'title', cat: 'menu', name: 'Edge PvP title', text: '“Edge PvP” under the Minecraft logo and 56 PvP splash texts.' },
+  { id: 'panorama', cat: 'look', name: 'Living title screen', text: 'A moving scene behind the main menu instead of the vanilla panorama.', select: ['style', 'edge', { edge: 'Edge night: aurora and lightning', blackhole: 'Black hole: star flight', synth: 'Neon sunset drive', vortex: 'Portal fall' }], note: 'Drawn live by the graphics card, so it never repeats like a picture.' },
+  { id: 'loading', cat: 'look', name: 'Edge loading screen', text: 'Night scene when you reload or switch packs.', note: 'The first loading screen after starting the game cannot be changed by a pack.' },
+  { id: 'title', cat: 'look', name: 'Edge PvP title', text: '“Edge PvP” under the Minecraft logo and 56 PvP splash texts.' },
+  { id: 'sky', cat: 'look', name: 'Custom sky', text: 'A living sky with drifting clouds of light, stars and storms.', select: ['style', 'void', { void: 'Void: violet storm and aurora', purple: 'Midnight purple', galaxy: 'Galaxy: Milky Way and shooting stars', aurora: 'Northern lights', synth: 'Neon sunset', blood: 'Blood storm with lightning' }], select2: ['when', 'always', { always: 'Day and night', night: 'Only at night' }], note: 'Drawn by the graphics card. If you lose FPS, use Only at night or remove it. Looks best with No clouds.' },
+  { id: 'armorfx', cat: 'look', name: 'Galaxy armor', text: 'Netherite armor and elytra become a window into moving space, lava, RGB or lightning.', select: ['style', 'galaxy', { galaxy: 'Galaxy', lava: 'Lava', rgb: 'RGB', lightning: 'Lightning' }], note: 'You see it on everyone who wears netherite. Others see it only if they use the pack too.' },
+  { id: 'weaponfx', cat: 'look', name: 'Galaxy weapons', text: 'The same moving effects inside netherite and diamond weapons and tools, the mace and the trident.', select: ['style', 'galaxy', { galaxy: 'Galaxy', lava: 'Lava', rgb: 'RGB', lightning: 'Lightning' }] },
+  { id: 'shieldfx', cat: 'look', name: 'Galaxy shield', text: 'A moving effect inside the shield plate. The disabled and low colors still cover it.', select: ['style', 'galaxy', { galaxy: 'Galaxy', lava: 'Lava', rgb: 'RGB', lightning: 'Lightning' }], note: 'Shields with a banner pattern show the pattern on top.' },
+  { id: 'glintcolor', cat: 'look', name: 'Neon enchantment glint', text: 'Enchanted items and armor shine in rainbow, void or your own color.', color: '#ff2a6a', select: ['style', 'void', { rainbow: 'Rainbow', void: 'Void with sparks', color: 'My color' }] },
+  { id: 'slash', cat: 'look', name: 'Neon sword slash', text: 'Sweep attacks leave a sharp glowing blade in the air.', color: '#40dcff' },
+  { id: 'boom', cat: 'look', name: 'Shockwave explosions', text: 'Explosions become an expanding neon ring that you can still see through.', color: '#ff40ff', note: 'Replaces Clear explosions while both are on.' },
+  { id: 'critstyle', cat: 'look', name: 'Hit shapes', text: 'Critical hits throw hearts, skulls, stars or lightning bolts.', select: ['style', 'heart', { heart: 'Hearts', skull: 'Skulls', star: 'Stars', bolt: 'Lightning bolts' }] },
+  { id: 'confetti', cat: 'look', name: 'Totem fireworks', text: 'A totem pop throws big stars and crosses instead of small dots.' },
+  { id: 'outline', cat: 'look', name: 'Bright block outline', text: 'The frame around the block you look at is thicker and glows in rainbow or one color.', color: '#40dcff', select: ['style', 'rainbow', { rainbow: 'Rainbow', color: 'My color' }] },
+  { id: 'rgb', cat: 'look', name: 'RGB hotbar', text: 'The selected slot and the experience bar run through all colors.' },
+  { id: 'hearts', cat: 'look', name: 'Colored hearts', text: 'Your health in any color you like. Poison, wither and golden hearts stay as they are.', color: '#b040ff' },
+  { id: 'firecolor', cat: 'look', name: 'Colored fire', text: 'Fire burns in your color, also on you. Works together with Low fire.', color: '#a040ff' },
+  { id: 'shiny', cat: 'look', name: 'Shining blocks', text: 'Light runs over blocks of diamond, gold, emerald, netherite, iron, lapis, copper, redstone and amethyst.' },
+  { id: 'orbs', cat: 'look', name: 'Black hole sun', text: 'The sun becomes a black hole with a burning ring, and the moon turns violet.' },
+  { id: 'whitecrystal', cat: 'look', name: 'White crystals', text: 'End crystals in clean white and grey.' },
+  { id: 'blacknetherite', cat: 'look', name: 'Black netherite', text: 'Netherite armor, weapons and tools in deep black.' },
+  { id: 'darkblocks', cat: 'look', name: 'Dark obsidian and bedrock', text: 'Nearly black obsidian, crying obsidian and bedrock.' },
+  { id: 'darkgui', cat: 'look', name: 'Dark interface', text: 'Inventories, buttons, tabs, recipe book and hotbar in solid dark slate with light titles.', note: 'Replaces the glass interface while both are on.' },
+
+  { id: 'espplayers', cat: 'hvh', name: 'Players through walls', text: 'Players and their armor show through blocks with a bright frame.', color: '#ff3b30', note: 'Works near you: the game does not draw players deep behind closed terrain. Players with a skin larger than 64x64 are not found.' },
+  { id: 'espcrystals', cat: 'hvh', name: 'Crystals through walls', text: 'End crystals show through blocks with a bright frame.', color: '#ff50ff' },
+  { id: 'espitems', cat: 'hvh', name: 'Chests and items through walls', text: 'Chests, ender chests, shulker boxes, dropped items and items in hands show through blocks.', note: 'Also shows beds and signs.' },
+  { id: 'mobwalls', cat: 'hvh', name: 'Mobs through walls', text: 'Hostile mobs are visible behind blocks and glow in the dark.', note: 'Works for mobs near you: the game does not draw what is deep behind closed terrain. Does not work on players. Armor on mobs is hidden behind their body.' },
+  { id: 'xray', cat: 'hvh', name: 'X-ray', text: 'Stone, dirt, sand, netherrack and other ground are invisible, so ores, caves and bases stand free.', note: 'Add Fullbright. The game still skips caves that are completely closed off from you.' },
 ];
 
 const all = PARTS.map(p => p.id);
 const core = ['shieldcd', 'shieldlow', 'blocking', 'eating', 'foebow', 'totemhand', 'pearlthrow', 'loot', 'potions', 'count', 'lowstack', 'lowdur', 'cooldown', 'hitflash', 'attack', 'crits', 'crosshair',
   'fire', 'smallshield', 'smallitems', 'crumbs', 'overlays', 'shadow', 'weather', 'hotbar'];
 export const PRESETS = [
-  { id: 'best', name: 'Best of everything', ids: all },
+  { id: 'best', name: 'Best of everything', ids: PARTS.filter(p => !['look', 'hvh'].includes(p.cat) || ['panorama', 'loading', 'title'].includes(p.id)).map(p => p.id) },
   { id: 'crystal', name: 'Crystal', ids: [...core, 'smalltotem', 'crystals', 'explosions', 'particles', 'anchor', 'holes', 'tnt', 'breaking', 'beams', 'gapple', 'sounds', 'traps', 'containers'] },
   { id: 'sword', name: 'Sword and axe', ids: [...core, 'particles', 'glint', 'hook', 'bow', 'arrows'] },
   { id: 'mace', name: 'Mace', ids: [...core, 'mace', 'rocket', 'clouds', 'crystals', 'particles', 'smalltotem', 'glint', 'wither'] },
   { id: 'uhc', name: 'UHC', ids: [...core, 'bow', 'arrows', 'water', 'seagrass', 'hook', 'traps', 'trapchest', 'hazards', 'gapple', 'leaves', 'lowgrass', 'clearlava'] },
+  { id: 'look', name: 'Full cosmetic', ids: PARTS.filter(p => p.cat === 'look' && !['whitecrystal', 'blacknetherite', 'darkblocks'].includes(p.id)).map(p => p.id).concat('clouds') },
+  { id: 'hvh', name: 'HvH (hacking)', ids: [...core, 'smalltotem', 'crystals', 'explosions', 'anchor', 'holes', 'ores', 'fullbright', ...PARTS.filter(p => p.cat === 'hvh' && p.id !== 'xray').map(p => p.id)] },
   { id: 'none', name: 'Clear all', ids: [] },
 ];

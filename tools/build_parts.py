@@ -195,11 +195,16 @@ put('sounds', 'sounds.json', json.dumps({
 
 # ---- shaders: small patches on the 1.21.11 originals ------------------------
 def patch(part, path, *subs):
+    """Shader changes are stored as text replacements: several parts can change the same file, builder.js merges them."""
     s = JAR.read(A + path).decode()
+    parts.setdefault('shaders', {})[path] = s
     for a, b in subs:
         assert s.count(a) == 1, (path, a, s.count(a))
-        s = s.replace(a, b)
-    put(part, path, s.encode())
+        parts.setdefault(part, {}).setdefault('@patch', []).append([path, a, b])
+
+
+def raw(part, key, data):
+    parts.setdefault(part, {})[key] = 'b64:' + base64.b64encode(data).decode() if key.endswith('.png') or data[:4] == b'\x89PNG' else data.decode()
 
 
 for path in ('shaders/core/entity.fsh', 'shaders/core/rendertype_item_entity_translucent_cull.fsh'):
@@ -390,6 +395,16 @@ for i in range(10):  # the game multiplies these with the block, 128 is neutral
     col = (60 + 195 * min(1, i / 5), 255 - 215 * max(0, (i - 4) / 5), 40)
     v.putdata([(*(int(c) for c in col), 255) if a > 20 else (0, 0, 0, 0) for r, g, b, a in v.getdata()])
     put('breaking', f'textures/block/destroy_stage_{i}.png', png(v))
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import decor
+decor.build(put, raw, van, png, patch, JAR, VAN)
+E = edge('textures/entity/end_crystal/end_crystal.png')
+raw('espcrystals', '@bright', png(decor.stamp(E, (17, 99, 204, 2))))
+raw('espcrystals', '@white', png(decor.stamp(Image.open(io.BytesIO(base64.b64decode(parts['whitecrystal']['textures/entity/end_crystal/end_crystal.png'][4:]))).convert('RGBA'), (17, 99, 204, 2))))
+for n in ('fire_0', 'fire_1'):  # low flames in the chosen color
+    raw('firecolor', f'@low/textures/block/{n}.png', png(decor.cyan(Image.open(io.BytesIO(base64.b64decode(parts['fire'][f'textures/block/{n}.png'][4:]))).convert('RGBA'))))
+raw('firecolor', '@lowmeta', parts['fire']['textures/block/fire_0.png.mcmeta'].encode())
 
 # ---- GUI and menu -------------------------------------------------------------
 gui = lambda part, pat: take(part, GUI, {n for n in G if n in VAN}, T + pat)

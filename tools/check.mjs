@@ -14,13 +14,14 @@ const png = (w, h, f) => {
   return new Uint8Array(Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), ch('IHDR', ih), ch('IDAT', zlib.deflateSync(raw)), ch('IEND', Buffer.alloc(0))]));
 };
 const env = { load: async n => JSON.parse(fs.readFileSync(new URL(n + '.json', here))), png, recolor: async b => b };
-export const defaults = () => Object.fromEntries(PARTS.map(p => [p.id, { color: p.color, ...(p.range && { [p.range[0]]: p.range[1] }), ...(p.select && { [p.select[0]]: p.select[1] }) }]));
+export const defaults = () => Object.fromEntries(PARTS.map(p => [p.id, { color: p.color, ...(p.range && { [p.range[0]]: p.range[1] }), ...(p.select && { [p.select[0]]: p.select[1] }), ...(p.select2 && { [p.select2[0]]: p.select2[1] }) }]));
 const loc = s => s.replace('minecraft:', '');
 let bad = 0;
 function check(name, pack) {
   const has = p => pack.has('assets/minecraft/' + p) || van.has(p), errs = new Set();
   for (const [p, raw] of pack) {
     if (!p.endsWith('.json') || p.endsWith('sounds.json')) continue;
+    if (p.includes('/lang/')) continue;
     const walk = (o, key) => {
       if (Array.isArray(o)) return o.forEach(x => walk(x, key));
       if (o && typeof o === 'object') return Object.entries(o).forEach(([k, v]) => walk(v, k));

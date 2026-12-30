@@ -8,14 +8,16 @@ GROUPS = {
              'wind_charge splash_potion potion_overlay spyglass firework_rocket',
     'block/': 'diamond_ore gold_ore iron_ore emerald_ore redstone_ore stone cobweb obsidian bedrock dirt grass_block_top grass_block_side respawn_anchor_side3 '
               'respawn_anchor_top respawn_anchor_bottom oak_leaves oak_log oak_log_top short_grass glass red_stained_glass tnt_side tnt_top '
-              'tnt_bottom powder_snow sweet_berry_bush_stage3 lava_still water_still nether_portal fire_1 diamond_block beacon stone_bricks seagrass destroy_stage_8',
-    'gui/sprites/hud/': 'hotbar hotbar_selection heart/full heart/container heart/withered_full food_full food_empty crosshair '
+              'tnt_bottom powder_snow sweet_berry_bush_stage3 lava_still water_still nether_portal fire_1 diamond_block gold_block emerald_block netherite_block beacon stone_bricks seagrass destroy_stage_8',
+    'gui/sprites/hud/': 'hotbar hotbar_selection experience_bar_background experience_bar_progress heart/full heart/container heart/withered_full food_full food_empty crosshair '
                         'crosshair_attack_indicator_background crosshair_attack_indicator_progress',
     'gui/container/': 'inventory',
+    'gui/sprites/widget/': 'button',
+    'gui/title/': 'minecraft edition',
     'entity/': 'player/wide/steve equipment/humanoid/netherite equipment/humanoid_leggings/netherite zombie/zombie creeper/creeper '
                'end_crystal/end_crystal shield_base_nopattern projectiles/arrow beacon_beam chest/trapped',
     'misc/': 'shadow enchanted_glint_armor spyglass_scope',
-    'particle/': 'critical_hit ' + ' '.join(f'explosion_{i}' for i in range(0, 16, 2)),
+    'particle/': 'critical_hit ' + ' '.join(f'sweep_{i} glitter_{i}' for i in range(8)) + ' ' + ' '.join(f'explosion_{i}' for i in range(0, 16, 2)),
     'environment/celestial/': 'sun',
 }
 out = {}

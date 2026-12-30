@@ -149,11 +149,16 @@ export const CROSS = {
 
 const SHIELD = ['shieldcd', 'shieldlow', 'blocking'];
 const ACCENT = ['hotbar', 'containers', 'widgets', 'title'];
-const FILES = ['crits', 'attack', 'bow', 'arrows', 'crystals', 'mace', 'wither', 'sounds', 'fire', 'smallshield', 'smalltotem', 'smallitems',
+export const RECOLOR = ['slash', 'boom', 'hearts', 'firecolor']; // drawn in cyan, moved to the part's own color
+export const FX = { galaxy: 0, lava: 1, rgb: 2, lightning: 3 };
+// later parts win where two change the same file, so looks come after fight parts
+export const FILES = ['crits', 'attack', 'bow', 'arrows', 'crystals', 'mace', 'wither', 'sounds', 'fire', 'smallshield', 'smalltotem', 'smallitems',
   'crumbs', 'overlays', 'explosions', 'particles', 'blockparticles', 'glint', 'hook', 'shadow', 'weather', 'nofog', 'fullbright', 'hitflash',
   'traps', 'anchor', 'hazards', 'ores', 'water', 'portal', 'beams', 'hotbar', 'containers', 'widgets', 'panorama', 'loading', 'title',
-  'clearlava', 'mobwalls', 'leaves', 'lowgrass', 'glass', 'spyglass', 'holes', 'tnt', 'potions',
-  'totemhand', 'pearlthrow', 'loot', 'rocket', 'trapchest', 'infested', 'clouds', 'seagrass', 'breaking'];
+  'clearlava', 'leaves', 'lowgrass', 'glass', 'spyglass', 'darkblocks', 'holes', 'tnt', 'potions',
+  'totemhand', 'pearlthrow', 'loot', 'rocket', 'trapchest', 'infested', 'clouds', 'seagrass', 'breaking',
+  'sky', 'darkgui', 'rgb', 'hearts', 'firecolor', 'blacknetherite', 'weaponfx', 'armorfx', 'shieldfx', 'glintcolor', 'slash', 'boom', 'critstyle', 'confetti', 'shiny', 'orbs', 'outline', 'whitecrystal',
+  'espplayers', 'mobwalls', 'espcrystals', 'espitems', 'xray'];
 const NEED_DEFS = ['shieldcd', 'shieldlow', 'count', 'lowstack', 'lowdur', 'cooldown', 'gapple', 'mace', 'bow', 'blocking', 'eating', 'foebow', 'totemhand', 'pearlthrow', 'loot', 'rocket'];
 
 /**
@@ -166,21 +171,56 @@ export async function build(ids, opt, env, info) {
   const on = new Set(ids), pack = new Map(info.base || []);
   const put = (path, v) => pack.set(NS + path, v instanceof Uint8Array ? v : enc.encode(typeof v === 'string' ? v : JSON.stringify(v)));
   const recolor = info.accent && info.accent !== '#40dcff';
-  const need = FILES.filter(f => on.has(f));
+  const need = FILES.filter(f => on.has(f)), esp = on.has('espplayers') || on.has('espcrystals');
   const data = Object.fromEntries(await Promise.all(need.map(async f => [f, await env.load(f)])));
 
+  const patches = [];
+  const glslColor = hex => rgb(hex).map(c => (c / 255).toFixed(3)).join(', ');
+  const picture = async (path, v, f) => put(path, RECOLOR.includes(f) && opt[f].color !== '#40dcff' ? await env.recolor(unb64(v.slice(4)), opt[f].color) : unb64(v.slice(4)));
   for (const f of need) for (const [path, v] of Object.entries(data[f])) {
+    if (path === '@patch') patches.push(...v.map(([file, find, text]) => [file, find, text.replaceAll('@MODE@', FX[opt[f].style] ?? { rainbow: 0, void: 1, color: 2 }[opt[f].style])
+      .replaceAll('@RAINBOW@', String(opt[f].style === 'rainbow')).replaceAll('@COLOR@', opt[f].color ? glslColor(opt[f].color) : '').replaceAll('@STRENGTH@', (opt[f].at / 100).toFixed(2))]));
+    if (path[0] === '@') {
+      const [variant, file] = [path.slice(1, path.indexOf('/')), path.slice(path.indexOf('/') + 1)];
+      if (f === 'critstyle' && variant === opt.critstyle.style) await picture(file, v, f);
+      if (f === 'firecolor' && variant === (on.has('fire') ? 'low' : 'tall')) await picture(file, v, f);
+      continue;
+    }
+    if (f === 'panorama' && opt.panorama.style !== 'edge') continue;
     if (v.startsWith('b64:')) {
+      if (RECOLOR.includes(f)) { await picture(path, v, f); continue; }
       let raw = unb64(v.slice(4));
       if (recolor && ACCENT.includes(f) && path.endsWith('.png')) raw = await env.recolor(raw, info.accent);
       put(path, raw);
     } else {
       let s = v;
-      if (f === 'hitflash') s = s.replace('@COLOR@', rgb(opt.hitflash.color).map(c => (c / 255).toFixed(3)).join(', ')).replace('@STRENGTH@', (opt.hitflash.at / 100).toFixed(2));
       if (recolor && (f === 'panorama' || f === 'loading')) s = s.replaceAll('vec3(0.251, 0.863, 1.0)', `vec3(${rgb(info.accent).map(c => (c / 255).toFixed(3)).join(', ')})`);
       if (f === 'nofog' && opt.nofog.keep === 'none') s = s.replace('if (fogColor.r + fogColor.g + fogColor.b > 0.02) {', '{');
       put(path, s);
     }
+  }
+  if (on.has('sky')) {
+    const s = data.sky;
+    put('shaders/core/sky.fsh', s['@head'] + s['@common'] + s['@' + opt.sky.style] + s['@main'].replace('@NIGHT@', String(opt.sky.when === 'night')));
+  }
+  if (on.has('panorama') && opt.panorama.style !== 'edge') {
+    const s = await env.load('menus');
+    put('shaders/core/panorama.fsh', s['@head'] + s['@common'] + s['@' + opt.panorama.style] + s['@main']);
+    put('shaders/core/panorama.vsh', s['@vsh']);
+  }
+  if (on.has('firecolor') && on.has('fire')) for (const n of [0, 1]) put(`textures/block/fire_${n}.png.mcmeta`, data.firecolor['@lowmeta']);
+  if (on.has('espcrystals')) put('textures/entity/end_crystal/end_crystal.png', unb64(data.espcrystals[on.has('whitecrystal') ? '@white' : on.has('crystals') ? '@bright' : '@plain'].slice(4)));
+  if (esp) patches.push(...(await env.load('esp'))['@patch'].map(([file, find, text]) => [file, find, text.replace('@PLAYERS@', String(on.has('espplayers'))).replace('@CRYSTALS@', String(on.has('espcrystals')))
+    .replace('@PCOLOR@', glslColor(opt.espplayers.color)).replace('@CCOLOR@', glslColor(opt.espcrystals.color))]));
+  if (patches.length) {
+    const base = await env.load('shaders'), files = {};
+    for (const [file, find, text] of patches) {
+      const now = files[file] ??= base[file];
+      if (now.includes(text)) continue; // two parts with the same change
+      if (!now.includes(find)) throw new Error(`Two parts change ${file} in ways that do not fit together.`);
+      files[file] = now.replace(find, () => text);
+    }
+    for (const [file, text] of Object.entries(files)) put(file, text);
   }
   if (NEED_DEFS.some(x => on.has(x))) {
     const [defs, count] = await Promise.all([env.load('defs'), on.has('count') ? env.load('count') : null]);
