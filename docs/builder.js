@@ -32,6 +32,9 @@ const contexts = (when, yes, no) => ({ type: 'minecraft:select', property: 'mine
 const COOLDOWN = ['ender_pearl', 'wind_charge', 'chorus_fruit'];
 const LOWSTACK = ['golden_apple', 'enchanted_golden_apple', 'ender_pearl', 'wind_charge', 'experience_bottle', 'end_crystal', 'arrow',
   'spectral_arrow', 'golden_carrot', 'cooked_beef', 'firework_rocket', 'chorus_fruit', 'cobweb', 'snowball', 'egg'];
+const FOOD = ['golden_apple', 'enchanted_golden_apple', 'golden_carrot', 'cooked_beef', 'cooked_porkchop', 'bread', 'apple', 'chorus_fruit'];
+const OTHER_HANDS = ['thirdperson_righthand', 'thirdperson_lefthand'];
+const using = (yes, no) => ({ type: 'minecraft:condition', property: 'minecraft:using_item', on_true: yes, on_false: no });
 export const COUNT_PVP = [...LOWSTACK, 'tipped_arrow', 'fire_charge', 'obsidian', 'crying_obsidian', 'respawn_anchor', 'glowstone', 'tnt',
   'cooked_porkchop', 'bread', 'apple', 'honey_bottle', 'cobblestone', 'stone', 'dirt', 'sand', 'oak_planks', 'ladder', 'slime_block',
   'gold_ingot', 'iron_ingot', 'diamond', 'emerald', 'netherite_ingot', 'lapis_lazuli', 'rail', 'powered_rail', 'torch', 'bucket', 'scaffolding', 'hay_block', 'end_stone', 'netherrack'];
@@ -51,13 +54,13 @@ function shield(on, opt, out) {
   };
   const low = on.has('shieldlow') && film('low', opt.shieldlow.color);
   const cd = on.has('shieldcd') && film('cooldown', opt.shieldcd.color);
+  const block = on.has('blocking') && film('up', opt.blocking.color);
   const layer = pose => {
-    let d = EMPTY;
+    let d = block && pose ? contexts(OTHER_HANDS, block(pose), EMPTY) : EMPTY;
     if (low) d = range('damage', [{ threshold: 0.85, model: low(pose) }], d, { normalize: true });
     if (cd) d = range('cooldown', [{ threshold: 0.001, model: cd(pose) }], d);
     return d;
   };
-  const using = (yes, no) => ({ type: 'minecraft:condition', property: 'minecraft:using_item', on_true: yes, on_false: no });
   const real = base => ({ type: 'minecraft:special', base, model: { type: 'minecraft:shield' } });
   return { type: 'minecraft:composite', models: [using(real('minecraft:item/shield_blocking'), real('minecraft:item/shield')), using(layer('_blocking'), layer(''))] };
 }
@@ -75,9 +78,7 @@ function itemFiles(on, opt, defs, count) {
     pull.on_true.fallback = model('minecraft:item/pvp_bow_nocked');
     items.bow = pull;
   }
-  if (on.has('lowdur')) for (const [k, d] of Object.entries(defs)) {
-    if (!k.startsWith('@') && k !== 'shield' && !LOWSTACK.includes(k) && k !== 'fire_charge') items[k] = lowdur(items[k] ?? d);
-  }
+  if (on.has('lowdur')) for (const k of defs['@durability']) if (k !== 'shield') items[k] = lowdur(get(k));
   const plain = {};
   for (const k of new Set([...LOWSTACK, ...COOLDOWN])) plain[k] = get(k);
   if (on.has('lowstack')) for (const k of LOWSTACK) {
@@ -111,10 +112,12 @@ function itemFiles(on, opt, defs, count) {
         for (let n = 2; n <= r.max; n++) out[`models/count/item/${k}/${n}.json`] = t.replaceAll('{n}', n);
         held = range('count', at(n => model(`minecraft:count/item/${k}/${n}`, tints)), model(base, tints), { normalize: false });
       }
+      if (on.has('eating') && FOOD.includes(k)) held = using(tinted(held, opt.eating.color), held);
       items[k] = contexts(NOT_IN_OTHER_HANDS, get(k) ?? model(r.m, r.tints), held);
     }
   }
-  if (on.has('shieldcd') || on.has('shieldlow')) items.shield = shield(on, opt, out);
+  else if (on.has('eating')) for (const k of FOOD) items[k] = contexts(OTHER_HANDS, using(tinted(plain[k] ?? get(k), opt.eating.color), plain[k] ?? get(k)), get(k));
+  if (SHIELD.some(x => on.has(x))) items.shield = shield(on, opt, out);
   for (const [k, d] of Object.entries(items)) out[`items/${k}.json`] = { model: d };
   return out;
 }
@@ -127,11 +130,13 @@ export const CROSS = {
   x: (x, y) => Math.abs(x - 7) === Math.abs(y - 7) && x !== 7 && Math.abs(x - 7) <= 3,
 };
 
+const SHIELD = ['shieldcd', 'shieldlow', 'blocking'];
 const ACCENT = ['hotbar', 'containers', 'widgets', 'title'];
 const FILES = ['crits', 'attack', 'bow', 'arrows', 'crystals', 'mace', 'wither', 'sounds', 'fire', 'smallshield', 'smalltotem', 'smallitems',
   'crumbs', 'overlays', 'explosions', 'particles', 'blockparticles', 'glint', 'hook', 'shadow', 'weather', 'nofog', 'fullbright', 'hitflash',
-  'traps', 'anchor', 'hazards', 'ores', 'water', 'portal', 'beams', 'hotbar', 'containers', 'widgets', 'panorama', 'loading', 'title'];
-const NEED_DEFS = ['shieldcd', 'shieldlow', 'count', 'lowstack', 'lowdur', 'cooldown', 'gapple', 'mace', 'bow'];
+  'traps', 'anchor', 'hazards', 'ores', 'water', 'portal', 'beams', 'hotbar', 'containers', 'widgets', 'panorama', 'loading', 'title',
+  'clearlava', 'mobwalls', 'leaves', 'lowgrass', 'glass', 'spyglass', 'holes', 'tnt', 'potions'];
+const NEED_DEFS = ['shieldcd', 'shieldlow', 'count', 'lowstack', 'lowdur', 'cooldown', 'gapple', 'mace', 'bow', 'blocking', 'eating'];
 
 /**
  * ids: chosen part ids. opt: {partId: {color, at, ...}}. env: {load(name) -> data/<name>.json,
@@ -155,6 +160,7 @@ export async function build(ids, opt, env, info) {
       let s = v;
       if (f === 'hitflash') s = s.replace('@COLOR@', rgb(opt.hitflash.color).map(c => (c / 255).toFixed(3)).join(', ')).replace('@STRENGTH@', (opt.hitflash.at / 100).toFixed(2));
       if (recolor && (f === 'panorama' || f === 'loading')) s = s.replaceAll('vec3(0.251, 0.863, 1.0)', `vec3(${rgb(info.accent).map(c => (c / 255).toFixed(3)).join(', ')})`);
+      if (f === 'nofog' && opt.nofog.keep === 'none') s = s.replace('if (fogColor.r + fogColor.g + fogColor.b > 0.02) {', '{');
       put(path, s);
     }
   }
@@ -163,7 +169,7 @@ export async function build(ids, opt, env, info) {
     for (const [p, v] of Object.entries(itemFiles(on, opt, defs, count))) put(p, v);
     if (count) for (const [p, v] of Object.entries(count)) if (!p.startsWith('@')) put(p, unb64(v.slice(4)));
   }
-  if (on.has('shieldcd') || on.has('shieldlow')) put('textures/item/pvp_shield_film.png', await env.png(16, 16, () => [255, 255, 255, 255]));
+  if (SHIELD.some(x => on.has(x))) put('textures/item/pvp_shield_film.png', await env.png(16, 16, () => [255, 255, 255, 255]));
   if (on.has('crosshair')) put('textures/gui/sprites/hud/crosshair.png', await env.png(15, 15, (x, y) => CROSS[opt.crosshair.shape](x, y) ? [255, 255, 255, 255] : [0, 0, 0, 0]));
   if (info.icon) pack.set('pack.png', info.icon);
   if (info.setup) pack.set(SETUP, enc.encode(info.setup)); // lets the site open this pack again for changes

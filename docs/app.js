@@ -1,10 +1,10 @@
 import { CATS, PARTS, PRESETS } from './parts.js';
 import { build, zip, unzip } from './builder.js';
-import { draw, SCENES } from './preview.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const byId = Object.fromEntries(PARTS.map(p => [p.id, p]));
+const SCENES = [['fight', 'Fight'], ['blocking', 'Enemy blocks'], ['eating', 'Enemy eats'], ['shield', 'Shield disabled'], ['low', 'Almost dead'], ['blocks', 'Blocks'], ['night', 'Night'], ['inventory', 'Inventory']];
 const HEX = /^#[0-9a-f]{6}$/i;
 
 const state = { ids: new Set(PRESETS[0].ids), opt: {}, scene: 'fight', name: 'Edge PvP', accent: '#40dcff' };
@@ -42,7 +42,12 @@ try {
 } catch { /* a broken link or blocked storage starts with the default setup */ }
 
 // ---- page ----
-const SHOWS = { shieldcd: 'shield', cooldown: 'shield', shieldlow: 'low', lowdur: 'low', lowstack: 'low', fire: 'low', containers: 'inventory', widgets: 'inventory' };
+// the situation that shows a part best; null: only seen in the game
+const SHOWS = { shieldcd: 'shield', cooldown: 'shield', shieldlow: 'low', lowdur: 'low', lowstack: 'low', fire: 'low', containers: 'inventory', widgets: 'inventory',
+  blocking: 'blocking', eating: 'eating', count: 'eating', hitflash: 'hit', crits: 'fight', attack: 'fight', explosions: 'fight', crystals: 'walls', mobwalls: 'walls', fullbright: 'night', glint: 'blocking',
+  nofog: 'fog', spyglass: 'scope', smalltotem: 'totem', bow: 'bow', mace: 'mace', arrows: 'arrows', wither: 'wither', traps: 'blocks', anchor: 'blocks', hazards: 'blocks', ores: 'blocks', water: 'blocks',
+  clearlava: 'blocks', leaves: 'blocks', lowgrass: 'blocks', glass: 'blocks', holes: 'blocks', tnt: 'blocks', portal: 'blocks', beams: 'blocks',
+  sounds: null, crumbs: null, particles: null, blockparticles: null, hook: null, panorama: null, loading: null, title: null };
 const pic = p => { const i = el('i', { className: 'pic' }); i.style.backgroundPositionX = `${PARTS.indexOf(p) / (PARTS.length - 1) * 100}%`; return i; };
 
 function settings(p) {
@@ -83,7 +88,7 @@ $('info').onclick = e => { if (e.target === $('info')) $('info').close(); };
 let hover = null;
 function look(p) {
   hover = p;
-  $('hint').replaceChildren(...(p ? [el('b', { textContent: p.name }), ' ' + p.text] : [state.ids.size ? 'Point at a part to see what it does.' : 'Pick a part to start.']));
+  $('hint').replaceChildren(...(p ? [el('b', { textContent: p.name }), ' ' + p.text + (SHOWS[p.id] === null ? ' You will see this one in the game, not in the preview.' : '')] : [state.ids.size ? 'Point at a part to see what it does. Drag the picture to look around.' : 'Pick a part to start.']));
   show();
 }
 function tile(p) {
@@ -136,7 +141,13 @@ const load = (() => {
 })();
 
 let vanilla = false, busy = false;
-const show = () => draw($('view'), vanilla ? new Set() : hover ? new Set([...state.ids, hover.id]) : state.ids, state.opt, hover && SHOWS[hover.id] || state.scene, state.accent, load).catch(e => say(e.message, true));
+// the 3D part loads after the page, so picking parts never waits for it
+const stage = import('./preview.js').then(async m => { await m.start($('view'), load); return m; });
+stage.catch(e => { console.warn(e); $('view').classList.add('off'); });
+const show = () => stage.then(m => m.draw(vanilla ? new Set() : hover ? new Set([...state.ids, hover.id]) : state.ids, state.opt, hover && SHOWS[hover.id] || state.scene, state.accent, load).catch(e => say(e.message, true)), () => {});
+$('big').onclick = () => { $('bigbox').prepend($('stage')); $('bigbox').showModal(); };
+$('bigbox').onclose = () => $('stagehome').after($('stage'));
+$('bigbox').onclick = e => { if (e.target === $('bigbox') || e.target.id === 'small') $('bigbox').close(); };
 
 function sync() {
   for (const p of PARTS) {

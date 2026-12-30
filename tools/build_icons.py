@@ -120,6 +120,18 @@ c = new((8, 14, 32, 255)); cut = t.width * 57 // 100; t1 = t.crop((0, 0, cut, t.
 for y, u in ((5, t1), (18, t2)): u = u.crop(u.getbbox()); u = u.resize((30, max(6, min(11, round(u.height * 30 / u.width)))), 0); on(c, u, 1, y)
 E['title'] = c
 
+E['blocking'] = on(new(), shield((56, 224, 106, 255)), 8, 1)
+E['eating'] = item('golden_apple', (255, 48, 48)); ImageDraw.Draw(E['eating']).ellipse((21, 6, 33, 18), fill=(0, 0, 0, 0))
+c = item('splash_potion'); E['potions'] = on(big(tint(P('potions', 'item/pvp_fill_splash_potion'), (248, 36, 35))), c)
+c = land((105, 170, 240, 255), (70, 135, 60, 255), (95, 165, 70, 255)); d = ImageDraw.Draw(c); d.ellipse((3, 3, 28, 28), outline=(230, 170, 70, 255), width=2); d.line((15, 12, 15, 19), fill='white'); d.line((12, 15, 19, 15), fill='white'); E['spyglass'] = c
+c = big(V('block/stone_bricks')).point(lambda v: v * 2 // 3); c.putalpha(255); f = V('entity/creeper/creeper').crop((8, 8, 16, 16)); ImageDraw.Draw(c).rectangle((6, 6, 25, 25), fill=(170, 255, 140, 255)); E['mobwalls'] = on(c, big(f, 16), 8, 8)
+l = big(frame0(V('block/lava_still'))); l.putalpha(110); E['clearlava'] = on(big(V('block/diamond_block')), l)
+E['leaves'] = big(tint(P('leaves', 'block/oak_leaves'), (119, 200, 60)))
+c = new((105, 170, 240, 255)); ImageDraw.Draw(c).rectangle((0, 27, 31, 31), fill=(80, 140, 55, 255)); E['lowgrass'] = on(c, big(tint(P('lowgrass', 'block/short_grass'), (145, 215, 89))).crop((0, 20, 32, 32)), 0, 16)
+E['glass'] = big(P('glass', 'block/glass'))
+E['holes'] = big(P('holes', 'block/obsidian'))
+E['tnt'] = big(P('tnt', 'block/tnt_side'))
+
 assert set(order) == set(E), set(order) ^ set(E)
 sheet = Image.new('RGBA', (32 * len(order), 32))
 for i, k in enumerate(order):

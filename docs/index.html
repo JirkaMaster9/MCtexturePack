@@ -26,9 +26,12 @@
   <aside aria-label="Your pack">
     <div class="panel">
       <h2>Your pack</h2>
-      <canvas id="view" width="426" height="240" role="img" aria-label="Preview of the chosen parts in a fight"></canvas>
-      <div class="scenes" id="scenes" role="group" aria-label="Preview situation"></div>
-      <button id="compare" type="button">Hold to see vanilla</button>
+      <span id="stagehome" hidden></span>
+      <div id="stage">
+        <div id="view"><canvas tabindex="0" role="img" aria-label="3D preview of the chosen parts. Drag or use the arrow keys to look around."></canvas><p>The 3D preview needs WebGL, which is turned off in this browser. Picking and downloading parts still works.</p></div>
+        <div class="scenes" id="scenes" role="group" aria-label="Preview situation"></div>
+        <div class="btns"><button id="compare" type="button">Hold to see vanilla</button><button id="big" type="button">Bigger</button></div>
+      </div>
       <p id="hint"></p>
       <div class="get">
         <strong id="count" aria-live="polite">0 parts selected</strong>
@@ -49,6 +52,7 @@
 </main>
 <footer><p class="small">Fan project, not made or approved by Mojang or Microsoft. <a href="https://github.com/JirkaMaster9/MCtexturePack">Source on GitHub</a></p></footer>
 
+<dialog id="bigbox" aria-label="Preview"><button id="small" type="button">Close</button></dialog>
 <dialog id="info" aria-label="Part"></dialog>
 <dialog id="how" aria-label="How to install">
   <h2>How to install</h2>

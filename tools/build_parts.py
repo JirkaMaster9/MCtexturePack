@@ -232,6 +232,116 @@ for f in ('rendertype_text', 'rendertype_text_intensity'):
            '    if (all(lessThan(abs(Color.rgb - vec3(64.0 / 255.0)), vec3(0.002)))) tint.rgb = vec3(225.0 / 255.0);\n'
            '    vertexColor = tint *'))
 
+# clear lava: solid blocks cannot be half see-through, so the shader leaves out three of four screen pixels.
+# The lava texture carries a marker see-through level that nothing else in this layer has.
+for n in ('lava_still', 'lava_flow'):
+    v = van(f'textures/block/{n}.png')
+    v.putalpha(77)
+    put('clearlava', f'textures/block/{n}.png', png(v))
+    put('clearlava', f'textures/block/{n}.png.mcmeta', JAR.read(A + f'textures/block/{n}.png.mcmeta'))
+patch('clearlava', 'shaders/core/terrain.fsh',
+      ('#ifdef ALPHA_CUTOUT\n    if (color.a < ALPHA_CUTOUT) {',
+       '    // PvP pack: lava has alpha 77 and is red; draw one of four pixels so you can look through\n'
+       '    if (color.a > 0.2 && color.a < 0.4 && color.r > color.b * 2.0 && color.r > color.g * 1.15) {\n'
+       '        ivec2 px = ivec2(gl_FragCoord.xy);\n'
+       '        if ((px.x & 1) != 0 || (px.y & 1) != 0) discard;\n'
+       '        color.a = 1.0;\n    }\n'
+       '#ifdef ALPHA_CUTOUT\n    if (color.a < ALPHA_CUTOUT) {'))
+
+# mobs through walls: hostile mob textures get a marker pixel in an unused corner. The shader moves
+# marked models to the front and lights them. Player skins never have the marker.
+MOBS = """zombie/zombie zombie/husk zombie/drowned zombie/drowned_outer_layer skeleton/skeleton skeleton/stray
+skeleton/stray_overlay skeleton/wither_skeleton skeleton/bogged skeleton/bogged_overlay skeleton/parched creeper/creeper spider/spider
+spider/cave_spider spider_eyes enderman/enderman enderman/enderman_eyes piglin/piglin piglin/piglin_brute piglin/zombified_piglin
+blaze witch silverfish endermite phantom phantom_eyes hoglin/hoglin hoglin/zoglin illager/pillager illager/vindicator illager/evoker
+illager/ravager illager/vex illager/vex_charging slime/slime slime/magmacube ghast/ghast ghast/ghast_shooting guardian guardian_elder
+breeze/breeze warden/warden wither/wither shulker/shulker""".split()
+MARK = (17, 99, 201, 2)
+for m in MOBS:
+    p = f'textures/entity/{m}.png'
+    if p not in VAN:
+        print('no such mob texture:', m)
+        continue
+    v = van(p)
+    v.putpixel((0, 0), MARK)
+    put('mobwalls', p, png(v))
+patch('mobwalls', 'shaders/core/entity.vsh',
+      ('uniform sampler2D Sampler1;', 'uniform sampler2D Sampler0;\nuniform sampler2D Sampler1;'),
+      ('    overlayColor = texelFetch(',
+       '    // PvP pack: marked hostile mobs are drawn in front of everything and fully lit\n'
+       '    ivec4 mark = ivec4(texelFetch(Sampler0, ivec2(0), 0) * 255.0 + 0.5);\n'
+       '    if (mark == ivec4(17, 99, 201, 2)) {\n'
+       '        gl_Position.z = mix(-gl_Position.w, gl_Position.z, 0.05);\n'
+       '#ifndef EMISSIVE\n        lightMapColor = vec4(1.0);\n#endif\n    }\n'
+       '    overlayColor = texelFetch('))
+
+# thinner leaves and low grass
+for p in sorted(VAN):
+    if re.fullmatch(r'textures/block/(?!bamboo).*_leaves\.png', p):
+        v = van(p)
+        for y in range(16):
+            for x in range(16):
+                if x not in (0, 15) and y not in (0, 15) and (x * 7 + y * 13 + x * y) % 9:
+                    v.putpixel((x, y), (0, 0, 0, 0))
+        put('leaves', p, png(v))
+for n in ('short_grass', 'fern', 'tall_grass_bottom', 'large_fern_bottom', 'short_dry_grass', 'tall_dry_grass'):
+    v = van(f'textures/block/{n}.png')
+    o = Image.new('RGBA', (16, 16))
+    o.paste(v.crop(v.getbbox()).resize((16, 5), 0), (0, 11))
+    put('lowgrass', f'textures/block/{n}.png', png(o))
+for n in ('tall_grass_top', 'large_fern_top'):
+    put('lowgrass', f'textures/block/{n}.png', png(Image.new('RGBA', (16, 16))))
+
+# clear glass: corners only; stained glass keeps a hint of its color
+g = Image.new('RGBA', (16, 16))
+for a in range(3):
+    for x, y in ((a, 0), (0, a), (15 - a, 0), (15, a), (a, 15), (0, 15 - a), (15 - a, 15), (15, 15 - a)):
+        g.putpixel((x, y), (215, 240, 245, 255))
+put('glass', 'textures/block/glass.png', png(g))
+for p in sorted(VAN):
+    if re.fullmatch(r'textures/block/\w+_stained_glass\.png', p):
+        v = van(p)
+        v.putalpha(v.getchannel('A').point(lambda a: a * 35 // 100))
+        put('glass', p, png(v))
+put('spyglass', 'textures/misc/spyglass_scope.png', png(Image.new('RGBA', van('textures/misc/spyglass_scope.png').size)))
+
+
+def framed(name, col, width=1):
+    v = van(f'textures/block/{name}.png')
+    for i in range(16):
+        for w in range(width):
+            for x, y in ((i, w), (i, 15 - w), (w, i), (15 - w, i)):
+                v.putpixel((x, y), (*(c if (i // 2) % 2 else c * 4 // 5 for c in col), 255))
+    return png(v)
+
+
+for n, col in (('bedrock', (60, 230, 110)), ('obsidian', (175, 90, 255)), ('crying_obsidian', (175, 90, 255))):
+    put('holes', f'textures/block/{n}.png', framed(n, col))
+for n in ('tnt_side', 'tnt_top', 'tnt_bottom'):
+    put('tnt', f'textures/block/{n}.png', framed(n, (255, 240, 60), 2))
+
+# potions: the whole bottle filled, plus an outline in the potion's color
+for n in ('potion', 'splash_potion', 'lingering_potion'):
+    v = van(f'textures/item/{n}.png')
+    solid = lambda x, y: 0 <= x < 16 and 0 <= y < 16 and v.getpixel((x, y))[3] > 0
+    outside, todo = set(), [(-1, -1)]
+    while todo:
+        x, y = todo.pop()
+        if (x, y) in outside or not (-1 <= x <= 16 and -1 <= y <= 16) or solid(x, y):
+            continue
+        outside.add((x, y))
+        todo += [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]
+    o = Image.new('RGBA', (16, 16))
+    for y in range(16):
+        for x in range(16):
+            edge_px = (x, y) in outside and any(solid(x + a, y + b) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+            if edge_px or ((x, y) not in outside and not solid(x, y)):
+                o.putpixel((x, y), (255, 255, 255, 255))
+    put('potions', f'textures/item/pvp_fill_{n}.png', png(o))
+    m = json.loads(JAR.read(A + f'models/item/{n}.json'))
+    m['textures']['layer0'] = f'minecraft:item/pvp_fill_{n}'
+    put('potions', f'models/item/{n}.json', json.dumps(m).encode())
+
 # ---- GUI and menu -------------------------------------------------------------
 gui = lambda part, pat: take(part, GUI, {n for n in G if n in VAN}, T + pat)
 gui('hotbar', r'gui/sprites/hud/.*')
@@ -293,10 +403,11 @@ parts['count']['@groups'] = groups
 
 # vanilla definitions of everything with a durability bar, plus the few specials
 defs = {}
-for n in sorted(P):
+for n in sorted(P):  # durability
     if n.startswith('items/') and n in VAN and b'minecraft:damage' in PVP.read(A + n):
         defs[n[6:-5]] = J(JAR, n)['model']
-for k in ('enchanted_golden_apple', 'golden_apple', 'ender_pearl', 'wind_charge', 'experience_bottle', 'end_crystal',
+defs['@durability'] = sorted(defs)
+for k in ('bread', 'apple', 'cooked_porkchop', 'enchanted_golden_apple', 'golden_apple', 'ender_pearl', 'wind_charge', 'experience_bottle', 'end_crystal',
           'arrow', 'spectral_arrow', 'golden_carrot', 'cooked_beef', 'firework_rocket', 'chorus_fruit', 'fire_charge',
           'cobweb', 'snowball', 'egg'):
     defs[k] = J(JAR, f'items/{k}.json')['model']

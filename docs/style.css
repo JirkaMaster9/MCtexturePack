@@ -6,7 +6,7 @@ h1,h2,h3,p{margin:0}
 h1,h2{font-family:"Pixelify Sans",Figtree,sans-serif;font-weight:700;line-height:1.1}
 h1{font-size:32px}h2{font-size:22px}h3{font-size:14px;color:var(--soft);font-weight:500}
 header{background:var(--deep);padding:12px 16px;text-align:center}header p{color:var(--soft);font-size:15px}
-main{max-width:1320px;margin:24px auto;padding-inline:16px;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;align-items:start}
+main{max-width:1320px;margin:24px auto;padding-inline:16px;display:grid;grid-template-columns:minmax(0,1fr) 440px;gap:24px;align-items:start}
 button,input,select{font:inherit;color:inherit}
 button{min-height:44px;padding:8px 14px;background:var(--panel);border:2px solid var(--line);border-radius:6px;cursor:pointer}
 button:hover{border-color:var(--soft)}
@@ -43,10 +43,16 @@ button[aria-pressed=true]{border-color:var(--edge);background:#17414d}
 
 aside{display:grid;gap:10px;position:sticky;top:16px}
 .panel{background:var(--panel);border-radius:12px;overflow:hidden;display:grid;gap:10px;padding-bottom:14px}
-.panel>:not(h2,canvas){margin-inline:14px}
+.panel>:not(h2,#stage){margin-inline:14px}
 .panel h2{background:var(--edge);color:#04222b;padding:10px 14px}
-canvas{display:block;width:100%;height:auto;image-rendering:pixelated;background:#7fb4e6;margin-top:-10px}
-.scenes{display:grid;grid-template-columns:1fr 1fr;gap:6px}.scenes button,#compare{min-height:40px;padding:4px 6px;font-size:15px}
+#stage{display:grid;gap:10px}.panel>#stage{margin:-10px 0 0}
+#view{position:relative;aspect-ratio:16/9;background:#8cb6fc;overflow:hidden}
+#view canvas{position:absolute;inset:0;width:100%;height:100%}
+#view canvas:last-of-type{cursor:grab;touch-action:pan-y;image-rendering:pixelated}#view canvas:active{cursor:grabbing}
+#view p{display:none;position:absolute;inset:auto 14px 14px;color:#04222b}#view.off p{display:block}#view.off canvas{display:none}
+.scenes{display:flex;flex-wrap:wrap;gap:6px}.scenes button,#stage .btns button{flex:1 1 auto;min-height:40px;padding:4px 10px;font-size:15px}
+.panel .scenes,.panel #stage>.btns{margin-inline:14px}
+#bigbox{width:min(1280px,calc(100vw - 24px),calc((100dvh - 210px)*16/9));min-width:min(560px,calc(100vw - 24px));max-width:none;padding:12px}#bigbox #big{display:none}
 #hint{min-height:4.4em;font-size:15px;color:var(--soft)}#hint b{color:var(--ink);display:block}
 .get{display:grid;gap:6px}.btns{display:flex;gap:8px}.btns .go{flex:1}
 #status{color:var(--edge);font-size:15px}#status:empty{display:none}#status.bad{color:var(--red)}
