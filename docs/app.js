@@ -51,6 +51,32 @@ const shot = (p, lazy) => el('img', { ...(lazy && { loading: 'lazy' }), alt: '',
 document.documentElement.style.setProperty('--icons', `url("${new URL('icons.png' + V, document.baseURI)}")`);
 const pic = p => { const i = el('i', { className: 'pic' }); i.style.backgroundPositionX = `${ICONS.indexOf(p) / (ICONS.length - 1) * 100}%`; return i; };
 
+// a button that opens a list right below it (or above it when there is no room)
+const menus = new Set();
+function menu(id, items, name, pick) {
+  const text = el('span'), top = el('button', { type: 'button', className: 'drop', id, ariaExpanded: 'false' }, text), list = el('div', { className: 'list', hidden: true, role: 'group', ariaLabel: name });
+  const box = el('div', { className: 'menu' }, top, list);
+  const shut = back => { if (list.hidden) return; list.hidden = true; top.ariaExpanded = 'false'; if (back) top.focus(); };
+  const rows = items.map(([v, t]) => { const b = el('button', { type: 'button', value: v, textContent: t }); b.onclick = () => { shut(true); pick(v); }; return b; });
+  list.append(...rows);
+  top.onclick = () => {
+    if (!list.hidden) return shut();
+    for (const m of menus) m.shut();
+    list.hidden = false; top.ariaExpanded = 'true'; list.className = rows.length > 9 ? 'list many' : 'list';
+    const a = top.getBoundingClientRect(), h = list.offsetHeight;
+    if (a.bottom + h + 80 > innerHeight && a.top > h) list.classList.add('up');
+  };
+  box.onkeydown = e => {
+    if (e.key === 'Escape' && !list.hidden) { e.preventDefault(); e.stopPropagation(); shut(true); }
+    const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+    if (step) { e.preventDefault(); if (list.hidden) top.click(); const i = rows.indexOf(document.activeElement); rows[i < 0 ? Math.max(0, rows.findIndex(b => b.ariaPressed === 'true')) : (i + step + rows.length) % rows.length].focus(); }
+  };
+  const m = { box, shut, set(v, other = '') { text.textContent = (items.find(i => i[0] === v)?.[1]) ?? other; for (const b of rows) b.ariaPressed = String(b.value === v); } };
+  menus.add(m);
+  return m;
+}
+document.addEventListener('pointerdown', e => { for (const m of menus) if (!m.box.contains(e.target)) m.shut(); });
+
 function settings(p) {
   const opts = el('div', { className: 'opts' }), o = state.opt[p.id], use = () => { state.ids.add(p.id); changed(); };
   if (p.color) {
@@ -74,33 +100,54 @@ function settings(p) {
       opts.append(el('div', { className: 'styles', id: 's-' + p.id, role: 'group', ariaLabel: 'Style' }, ...all));
       continue;
     }
-    const i = el('select', { id: 's-' + p.id + (x === p.select2 ? '2' : ''), ariaLabel: p.name });
-    for (const [v, t] of Object.entries(list)) i.append(el('option', { value: v, textContent: t }));
-    i.value = o[k];
-    i.onchange = () => { o[k] = i.value; use(); };
-    opts.append(i);
+    const m = menu('s-' + p.id + (x === p.select2 ? '2' : ''), Object.entries(list), p.name, v => { o[k] = v; m.set(v); use(); });
+    m.set(o[k]);
+    m.inDrop = true;
+    opts.append(m.box);
   }
   return opts;
 }
-function openInfo(p) {
-  const yes = el('button', { type: 'button', className: 'go' }), close = el('button', { type: 'button', textContent: 'Close' });
-  const label = () => { yes.textContent = state.ids.has(p.id) ? 'Remove from pack' : 'Add to pack'; };
-  yes.onclick = () => { state.ids.has(p.id) ? state.ids.delete(p.id) : state.ids.add(p.id); changed(); $('info').close(); };
-  close.onclick = () => $('info').close();
-  const opts = settings(p);
-  opts.addEventListener('input', () => setTimeout(() => { label(); const i = $('info').querySelector('.shot img'); if (i && STYLED.has(p.id)) i.src = picture(p); }));
-  if (p.id === 'hitsound') {
-    const hear = el('button', { type: 'button', textContent: 'Listen' });
-    hear.onclick = async () => { try { await new Audio((await load('hitsound'))[`@${state.opt.hitsound.style}/sounds/pvp/hit.ogg`].replace('b64:', 'data:audio/ogg;base64,')).play(); } catch { hear.textContent = 'This browser cannot play it'; } };
-    opts.append(hear);
-  }
-  label();
-  const warning = CATS.find(c => c[0] === p.cat)[2];
-  $('info').replaceChildren(NOPIC.has(p.id) ? el('div', { className: 'shot' }, pic(p)) : el('div', { className: 'shot' }, shot(p)), el('h2', { textContent: p.name }), el('p', { textContent: p.text }),
-    ...(p.note ? [el('p', { className: 'small', textContent: p.note })] : []), ...(warning ? [el('p', { className: 'warn', textContent: warning })] : []), ...(opts.children.length ? [opts] : []), el('div', { className: 'btns' }, yes, close));
-  $('info').showModal();
+// The settings of one part open below its row of tiles, one part at a time.
+let dropped = null; // { p, box }
+function closeDrop(back) {
+  if (!dropped) return;
+  const more = $('more-' + dropped.p.id);
+  dropped.box.remove(); dropped = null;
+  for (const m of menus) if (m.inDrop) menus.delete(m);
+  more.ariaExpanded = 'false'; more.parentElement.classList.remove('open');
+  if (back) more.focus();
 }
-$('info').onclick = e => { if (e.target === $('info')) $('info').close(); };
+function placeDrop() { // after the last tile of the row, with the arrow at its tile
+  if (!dropped) return;
+  const t = $('card-' + dropped.p.id), row = [...t.parentElement.querySelectorAll('.tile:not([hidden])')].filter(x => x.offsetTop === t.offsetTop);
+  row.at(-1).after(dropped.box);
+  dropped.box.style.setProperty('--at', `${t.offsetLeft - t.parentElement.offsetLeft + t.offsetWidth / 2}px`);
+}
+function toggleDrop(p) {
+  const more = $('more-' + p.id), y = more.getBoundingClientRect().top, again = dropped?.p === p;
+  closeDrop();
+  if (!again) {
+    const opts = settings(p), warning = CATS.find(c => c[0] === p.cat)[2], grid = opts.querySelector('.styles');
+    if (p.id === 'hitsound') {
+      const hear = el('button', { type: 'button', textContent: 'Listen' });
+      hear.onclick = async () => { try { await new Audio((await load('hitsound'))[`@${state.opt.hitsound.style}/sounds/pvp/hit.ogg`].replace('b64:', 'data:audio/ogg;base64,')).play(); } catch { hear.textContent = 'This browser cannot play it'; } };
+      opts.append(hear);
+    }
+    const about = el('div', { className: 'about' }, el('h3', { textContent: p.name }), el('p', { textContent: p.text }),
+      ...(p.note ? [el('p', { className: 'small', textContent: p.note })] : []), ...(warning ? [el('p', { className: 'warn', textContent: warning })] : []), ...(opts.children.length > (grid ? 1 : 0) ? [opts] : []));
+    const box = el('div', { className: 'under', id: 'info', role: 'group', ariaLabel: p.name }, ...(grid ? [] : [el('div', { className: 'shot' }, NOPIC.has(p.id) ? pic(p) : shot(p))]), about, ...(grid ? [grid] : []));
+    box.classList.toggle('styled', !!grid);
+    box.onkeydown = e => { if (e.key === 'Escape') closeDrop(true); };
+    box.onpointerenter = e => { if (e.pointerType === 'mouse') look(p); };
+    box.onpointerleave = e => { if (e.pointerType === 'mouse') look(null); };
+    dropped = { p, box };
+    placeDrop();
+    more.ariaExpanded = 'true'; more.parentElement.classList.add('open');
+  }
+  scrollBy(0, more.getBoundingClientRect().top - y); // the button stays under the pointer
+  if (dropped) dropped.box.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
+addEventListener('resize', placeDrop);
 
 let hover = null;
 function look(p) {
@@ -112,8 +159,8 @@ function tile(p) {
   const box = el('input', { type: 'checkbox', id: 'p-' + p.id });
   box.onchange = () => { box.checked ? state.ids.add(p.id) : state.ids.delete(p.id); changed(); };
   box.onfocus = () => look(p);
-  const more = el('button', { type: 'button', className: 'more', id: 'more-' + p.id, textContent: p.color || p.range || p.select ? 'Settings' : 'Info', ariaLabel: `${p.color || p.range || p.select ? 'Settings' : 'Info'} for ${p.name}` });
-  more.onclick = () => openInfo(p);
+  const more = el('button', { type: 'button', className: 'more drop', id: 'more-' + p.id, ariaExpanded: 'false', textContent: p.color || p.range || p.select ? 'Settings' : 'Info', ariaLabel: `${p.color || p.range || p.select ? 'Settings' : 'Info'} for ${p.name}` });
+  more.onclick = () => toggleDrop(p);
   const big = BIG.has(p.cat), t = el('div', { className: big ? 'tile big' : 'tile', id: 'card-' + p.id }, el('label', {}, box, big ? shot(p, true) : pic(p), el('span', { textContent: p.name })), more);
   t.onpointerenter = e => { if (e.pointerType === 'mouse') look(p); };
   t.onpointerleave = e => { if (e.pointerType === 'mouse') look(null); };
@@ -126,20 +173,15 @@ for (const [id, name, warning] of CATS) {
     el('summary', {}, el('h2', { textContent: name }), el('span', { id: 'n-' + id })), el('div', { className: 'inside' }, ...(warning ? [el('p', { className: 'warn', textContent: warning })] : []), el('div', { className: BIG.has(id) ? 'tiles wide' : 'tiles' }, ...mine.map(tile)), all));
   $('parts').append(d);
 }
-for (const p of PRESETS) {
-  const b = el('button', { type: 'button', textContent: p.name, id: 'preset-' + p.id });
-  b.onclick = () => { state.ids = new Set(p.ids); changed(); };
-  $('presets').append(b);
-}
-for (const [id, name] of SCENES) {
-  const b = el('button', { type: 'button', textContent: name, id: 'scene-' + id });
-  b.onclick = () => { state.scene = id; changed(); };
-  $('scenes').append(b);
-}
+const setups = menu('setups', PRESETS.map(p => [p.id, p.name]), 'Ready setups', v => { state.ids = new Set(PRESETS.find(p => p.id === v).ids); changed(); });
+$('presets').append(setups.box);
+const scenes = menu('situation', SCENES, 'Preview situation', v => { state.scene = v; changed(); });
+$('scenes').append(scenes.box);
 let before = null; // which categories were open before searching
 $('find').oninput = () => {
   const q = $('find').value.trim().toLowerCase(), cats = [...document.querySelectorAll('.cat')];
   if (q && !before) before = cats.map(c => c.open);
+  closeDrop();
   let any = false;
   for (const p of PARTS) $('card-' + p.id).hidden = !!q && !(p.name + ' ' + p.text).toLowerCase().includes(q);
   cats.forEach((c, i) => {
@@ -178,8 +220,8 @@ function sync() {
     $('all-' + id).textContent = n === mine.length ? 'Remove all' : 'Add all';
     $('n-' + id).textContent = `${n} of ${mine.length}`;
   }
-  for (const p of PRESETS) $('preset-' + p.id).ariaPressed = String(p.ids.length === state.ids.size && p.ids.every(i => state.ids.has(i)));
-  for (const [id] of SCENES) $('scene-' + id).ariaPressed = String(id === state.scene);
+  setups.set(PRESETS.find(p => p.ids.length === state.ids.size && p.ids.every(i => state.ids.has(i)))?.id, 'My own mix');
+  scenes.set(state.scene);
   $('picked').replaceChildren(...CATS.flatMap(([id, name]) => {
     const mine = PARTS.filter(p => p.cat === id && state.ids.has(p.id));
     return mine.length ? [el('h3', { textContent: name }), ...mine.map(p => {
@@ -211,6 +253,7 @@ $('compare').onkeyup = hold(false);
 
 async function open(f) {
   if (!f) return;
+  closeDrop();
   own = null;
   try {
     const r = await unzip(await f.arrayBuffer());

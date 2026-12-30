@@ -8,7 +8,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 15'><rect width='15' height='15' fill='%230b1a20'/><path d='M7 2h1v4H7zM7 9h1v4H7zM2 7h4v1H2zM9 7h4v1H9z' fill='%2340dcff'/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Figtree:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=af5b6cb1">
+<link rel="stylesheet" href="style.css?v=03da0e7b">
 </head>
 <body>
 <header>
@@ -17,8 +17,8 @@
 </header>
 <main>
   <section class="board" aria-label="Parts">
-    <div class="strip" id="presets" role="group" aria-label="Ready setups"></div>
-    <input id="find" type="search" placeholder="Search parts" aria-label="Search parts">
+    <div class="top"><div class="field" id="presets"><span>Ready setup</span></div>
+    <input id="find" type="search" placeholder="Search parts" aria-label="Search parts"></div>
     <div id="parts"></div>
     <p id="nothing" hidden>No part matches that. Try a shorter word.</p>
   </section>
@@ -29,7 +29,7 @@
       <span id="stagehome" hidden></span>
       <div id="stage">
         <div id="view"><canvas tabindex="0" role="img" aria-label="3D preview of the chosen parts. Drag or use the arrow keys to look around."></canvas><p>The 3D preview needs WebGL, which is turned off in this browser. Picking and downloading parts still works.</p></div>
-        <div class="scenes" id="scenes" role="group" aria-label="Preview situation"></div>
+        <div class="scenes field" id="scenes"><span>Show</span></div>
         <div class="btns"><button id="compare" type="button">Hold to see vanilla</button><button id="big" type="button">Bigger</button></div>
       </div>
       <p id="hint"></p>
@@ -53,7 +53,6 @@
 <footer><p class="small">Fan project, not made or approved by Mojang or Microsoft. <a href="https://github.com/JirkaMaster9/MCtexturePack">Source on GitHub</a></p></footer>
 
 <dialog id="bigbox" aria-label="Preview"><button id="small" type="button">Close</button></dialog>
-<dialog id="info" aria-label="Part"></dialog>
 <dialog id="how" aria-label="How to install">
   <h2>How to install</h2>
   <ol>
@@ -63,7 +62,7 @@
   </ol>
   <button type="button">Close</button>
 </dialog>
-<script type="importmap">{"imports":{"./parts.js":"./parts.js?v=af5b6cb1","./builder.js":"./builder.js?v=af5b6cb1","./shows.js":"./shows.js?v=af5b6cb1","./preview.js":"./preview.js?v=af5b6cb1","./png.js":"./png.js?v=af5b6cb1"}}</script>
-<script type="module" src="app.js?v=af5b6cb1"></script>
+<script type="importmap">{"imports":{"./parts.js":"./parts.js?v=03da0e7b","./builder.js":"./builder.js?v=03da0e7b","./shows.js":"./shows.js?v=03da0e7b","./preview.js":"./preview.js?v=03da0e7b","./png.js":"./png.js?v=03da0e7b"}}</script>
+<script type="module" src="app.js?v=03da0e7b"></script>
 </body>
 </html>
