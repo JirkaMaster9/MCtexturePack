@@ -1,6 +1,7 @@
-import { CATS, PARTS, PRESETS } from './parts.js';
+import { CATS, ICONS, PARTS, PRESETS } from './parts.js';
 import { build, zip, unzip } from './builder.js';
 import { SHOWS, STYLED } from './shows.js';
+const V = new URL(import.meta.url).search; // ?v=... from index.html, written by tools/stamp.mjs
 
 const BIG = new Set(['gui', 'look', 'hvh']), NOPIC = new Set(['sounds', 'crumbs', 'particles', 'blockparticles', 'hook', 'overlays', 'hitsound', 'ping', 'smallxp', 'elytrabright']);
 
@@ -45,9 +46,9 @@ try {
 } catch { /* a broken link or blocked storage starts with the default setup */ }
 
 // ---- page ----
-const picture = (p, v = state.opt[p.id][p.select?.[0]]) => `pics/${p.id}${STYLED.has(p.id) ? '-' + v : ''}.webp`;
+const picture = (p, v = state.opt[p.id][p.select?.[0]]) => `pics/${p.id}${STYLED.has(p.id) ? '-' + v : ''}.webp${V}`;
 const shot = (p, lazy) => el('img', { ...(lazy && { loading: 'lazy' }), alt: '', width: 640, height: 360, src: picture(p) });
-const ICONS = PARTS.filter(p => !BIG.has(p.cat)); // the others show their picture on the tile
+document.documentElement.style.setProperty('--icons', `url("${new URL('icons.png' + V, document.baseURI)}")`);
 const pic = p => { const i = el('i', { className: 'pic' }); i.style.backgroundPositionX = `${ICONS.indexOf(p) / (ICONS.length - 1) * 100}%`; return i; };
 
 function settings(p) {
@@ -153,7 +154,7 @@ $('find').oninput = () => {
 
 const load = (() => {
   const seen = {};
-  return n => seen[n] ??= fetch(`data/${n}.json`).then(r => { if (!r.ok) throw new Error('Could not load ' + n + '. Check your connection and try again.'); return r.json(); }).catch(e => { delete seen[n]; throw e; });
+  return n => seen[n] ??= fetch(`data/${n}.json${V}`).then(r => { if (!r.ok) throw new Error('Could not load ' + n + '. Check your connection and try again.'); return r.json(); }).catch(e => { delete seen[n]; throw e; });
 })();
 
 let vanilla = false, busy = false;

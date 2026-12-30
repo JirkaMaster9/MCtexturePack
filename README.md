@@ -8,6 +8,7 @@
 - `tools/extra.py` makes the hotbars, buttons, item skins, seasons, paintings, sounds and other small parts.
 - `tools/decor.py` and `tools/glsl/` make the Cosmetic and HvH parts: skies, title screens, moving effects, dark interface.
 - `tools/build_icons.py` draws the small tile pictures and `tools/shots.cjs` takes the big ones in `docs/pics/` from the 3D preview. Run both again after adding or reordering parts.
+- `tools/stamp.mjs` runs last: it gives the files a new version, so browsers do not mix old and new ones.
 - The HvH parts are hacking and will get you banned where that is not allowed.
 - `tools/check.mjs` builds every part and setup and checks all model, texture and shader references.
 - `assets/` is the original texture pack of this repository. Its dark interface is made by `tools/decor.py`.

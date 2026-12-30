@@ -36,7 +36,7 @@ button[aria-pressed=true]{border-color:var(--edge);background:#17414d}
 .tile label{flex:1;padding:12px 8px 2px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;line-height:1.25;cursor:pointer}
 .tile input{position:absolute;opacity:0;width:1px;height:1px}
 .tile:has(input:focus-visible){outline:3px solid var(--edge);outline-offset:2px}
-.pic{flex:none;width:72px;height:72px;border:4px solid #35505a;background:#4d626a url(icons.png) 0 0/auto 64px;image-rendering:pixelated}
+.pic{flex:none;width:72px;height:72px;border:4px solid #35505a;background:#4d626a var(--icons) 0 0/auto 64px;image-rendering:pixelated}
 .tiles.wide{grid-template-columns:repeat(auto-fill,minmax(216px,1fr))}.tile.big label{padding:0 0 2px}.tile img{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:8px 8px 0 0}
 .tile.on .pic{border-color:var(--edge)}
 .more{min-height:40px;padding:4px;background:none;border:0;color:var(--soft);font-size:14px;text-decoration:underline;text-underline-offset:3px}

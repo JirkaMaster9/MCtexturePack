@@ -143,3 +143,5 @@ export const PRESETS = [
   { id: 'hvh', name: 'HvH (hacking)', ids: [...core, 'smalltotem', 'crystals', 'explosions', 'anchor', 'holes', 'ores', 'fullbright', ...PARTS.filter(p => p.cat === 'hvh' && p.id !== 'xray').map(p => p.id)] },
   { id: 'none', name: 'Clear all', ids: [] },
 ];
+// parts with a small picture in icons.png, in this order (tools/build_icons.py draws them)
+export const ICONS = PARTS.filter(p => p.cat !== 'look' && p.cat !== 'hvh');

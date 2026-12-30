@@ -3,7 +3,8 @@
 import fs from 'node:fs';
 import zlib from 'node:zlib';
 import { build, zip, unzip } from '../docs/builder.js';
-import { PARTS, PRESETS } from '../docs/parts.js';
+import { version } from './stamp.mjs';
+import { ICONS, PARTS, PRESETS } from '../docs/parts.js';
 const van = new Set(JSON.parse(fs.readFileSync(process.argv[2])));
 const here = new URL('../docs/data/', import.meta.url);
 const png = (w, h, f) => {
@@ -58,4 +59,7 @@ for (const p of [...PRESETS, { id: 'all', ids: PARTS.map(x => x.id) }]) {
   }
   if (save) fs.writeFileSync(`${save}/${p.id}.zip`, z);
 }
+const wide = fs.readFileSync(new URL('../docs/icons.png', import.meta.url)).readUInt32BE(16);
+if (wide !== ICONS.length * 32) { bad++; console.log(`icons.png holds ${wide / 32} pictures for ${ICONS.length} parts, run tools/build_icons.py`); }
+if (!fs.readFileSync(new URL('../docs/index.html', import.meta.url), 'utf8').includes('?v=' + version())) { bad++; console.log('the site has a new version, run tools/stamp.mjs'); }
 process.exit(bad ? 1 : 0);
