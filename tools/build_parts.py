@@ -236,7 +236,8 @@ for f in ('rendertype_text', 'rendertype_text_intensity'):
 gui = lambda part, pat: take(part, GUI, {n for n in G if n in VAN}, T + pat)
 gui('hotbar', r'gui/sprites/hud/.*')
 gui('containers', r'gui/(container/.*|recipe_book\.png|sprites/(container|recipe_book)/.*)')
-gui('widgets', r'gui/(?!container/|recipe_book\.png|sprites/(hud|container|recipe_book)/).*')
+gui('widgets', r'gui/(?!container/|recipe_book\.png|sprites/(hud|container|recipe_book)/|sprites/toast/(recipe|tutorial)\.).*')
+skip(T + r'gui/sprites/toast/(recipe|tutorial)\..*', GUI, G)  # the game writes dark text on these two, unreadable on dark glass
 take('panorama', MENU, M, r'shaders/core/panorama\..*|textures/gui/title/background/.*')
 take('loading', MENU, M, r'shaders/core/(gui|position_tex_color)\..*')
 take('title', MENU, M, r'texts/.*|textures/gui/title/edition\.png')

@@ -15,7 +15,7 @@ export const PARTS = [
   { id: 'lowstack', cat: 'fight', name: 'Running out warning', text: 'Golden apples, pearls, food, arrows and similar items turn this color in your hotbar when the stack gets small.', color: '#ff4646', range: ['at', 4, 1, 16, 'Warn at', ' left'] },
   { id: 'lowdur', cat: 'fight', name: 'Low durability warning', text: 'Weapons, armor, elytra, bow and crossbow turn this color when they are close to breaking.', color: '#ff4646', range: ['at', 15, 5, 40, 'Warn at the last', '%'] },
   { id: 'cooldown', cat: 'fight', name: 'Pearl and wind charge cooldown', text: 'Pearls, wind charges and chorus fruit are tinted until you can use them again.', color: '#7a7a8c' },
-  { id: 'hitflash', cat: 'fight', name: 'Hit flash', text: 'Players and mobs flash in this color when they take damage, bright even at night and on armor.', color: '#ff0000', range: ['at', 75, 30, 100, 'Strength', '%'] },
+  { id: 'hitflash', cat: 'fight', name: 'Hit flash', text: 'Players and mobs flash in this color when they take damage, bright even at night.', note: 'Armor itself does not flash on 1.21.11, only the body and head under it.', color: '#ff0000', range: ['at', 75, 30, 100, 'Strength', '%'] },
   { id: 'attack', cat: 'fight', name: 'Attack cooldown colors', text: 'The attack indicator is cyan while charging and green when a full hit is ready.' },
   { id: 'crits', cat: 'fight', name: 'Bold crit particles', text: 'Critical and sharpness hits are easy to see.' },
   { id: 'bow', cat: 'fight', name: 'Bow and crossbow draw colors', text: 'The string goes from red through yellow to green as you draw.' },
